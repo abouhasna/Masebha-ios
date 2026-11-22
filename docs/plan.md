@@ -163,6 +163,14 @@ Acceptance:
 
 The `_en` fields are optional (English falls back to the Arabic text). Security rules must let anyone *read* this document (as Android's popup document already is); nothing can be written by the app.
 
+## Fixes from the owner's first iPhone test (2026-11-22)
+
+- **One-line text boxes use UIKit's `UITextField`** (`PlainTextField`): on iOS 27, SwiftUI's one-line `TextField` in a right-to-left app draws typed digits and Latin letters outside the box (Apple FB25410049). Used for the dhikr's beads and count, the wird's name and targets, and the reminder title. Number boxes use the English-digit keypad (`asciiCapableNumberPad`); Arabic digits pasted in are still converted.
+- **Add/edit dhikr errors** show right under the field at fault (they were at the bottom, under the keyboard).
+- **Arabic → English while the app runs:** iOS's own bars and lists keep the direction the app opened with, so English came out mirrored. iOS does not let an app reopen itself, so in that case the app forces left to right and rebuilds every screen (it lands on the first tab, like a reopen). English → Arabic already worked and is unchanged.
+- **Advanced colors:** "Save" comes before "Default colors".
+- **Handjet font removed:** the same file as Android, but it has no Arabic entry in its shaping tables; Android's text engine connects the letters anyway, iPhone's does not. A backup with `app_font = handjet` keeps the current font.
+
 ## Implementation choices made in Leap 1
 
 These are small differences from Android, decided during the build. Each one is reversible.

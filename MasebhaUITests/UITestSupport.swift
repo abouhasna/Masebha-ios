@@ -19,6 +19,9 @@ struct LaunchOptions {
     var announcement = false
     /// Pretends this is the n-th launch (implies popups), e.g. 13 for the Telegram invitation.
     var launchCount: Int?
+    /// The language iOS opens the app in ("ar": its own bars and lists start right to left), like
+    /// a phone where the app was last used in that language.
+    var systemLanguage: String?
 }
 
 extension XCTestCase {
@@ -34,6 +37,7 @@ extension XCTestCase {
         if options.demoData { app.launchEnvironment["UITEST_DEMO_DATA"] = "1" }
         if options.announcement { app.launchEnvironment["UITEST_ANNOUNCEMENT"] = "1" }
         if let count = options.launchCount { app.launchEnvironment["UITEST_LAUNCH_COUNT"] = String(count) }
+        if let code = options.systemLanguage { app.launchArguments += ["-AppleLanguages", "(\(code))"] }
         if !options.popups && !options.announcement && options.launchCount == nil {
             app.launchEnvironment["UITEST_SKIP_POPUPS"] = "1"
         }

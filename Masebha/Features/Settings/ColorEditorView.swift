@@ -42,13 +42,8 @@ struct ColorEditorView: View {
                 }
             }
 
+            // "Save" first, so nobody leaves thinking the colors save by themselves.
             Section {
-                Button(tr("colors.default")) {
-                    let defaults = ThemeRegistry.defaultTheme.palette
-                    for slot in slots { draft[slot] = defaults[slot] }
-                }
-                .settingsRowBackground()
-                .accessibilityIdentifier("colors.default")
                 Button {
                     save()
                 } label: {
@@ -56,6 +51,12 @@ struct ColorEditorView: View {
                 }
                 .settingsRowBackground()
                 .accessibilityIdentifier("colors.save")
+                Button(tr("colors.default")) {
+                    let defaults = ThemeRegistry.defaultTheme.palette
+                    for slot in slots { draft[slot] = defaults[slot] }
+                }
+                .settingsRowBackground()
+                .accessibilityIdentifier("colors.default")
             }
         }
         .settingsListStyle()

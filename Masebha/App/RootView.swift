@@ -15,6 +15,8 @@ struct RootView: View {
                 LanguagePickerView()
             }
         }
+        // Rebuilds every screen when iOS's own parts must change direction (see matchUIKitDirection).
+        .id(environment.forcesLeftToRight)
         .appLanguageAndFont(environment)
         .task {
             await environment.refreshReminder()

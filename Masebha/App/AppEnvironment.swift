@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Observation
 
 /// The app's shared services, created once at launch (≈ an Application class on Android).
@@ -21,6 +22,8 @@ final class AppEnvironment {
     /// Debug builds only: a sample announcement document instead of the real one (UI tests).
     @ObservationIgnored var announcementOverride: Data?
     @ObservationIgnored private var launchPopupDecided = false
+    /// True after switching from Arabic to English while the app runs (see `matchUIKitDirection`).
+    private(set) var forcesLeftToRight = false
 
     init(settings: AppSettings, entitlements: Entitlements, database: AppDatabase,
          sound: SoundPlayer = SoundPlayer(), haptics: Haptics = Haptics(),
@@ -63,6 +66,19 @@ final class AppEnvironment {
         Localizer.shared.setLanguage(language)
         // System screens (share sheet, file picker…) follow this from the next launch.
         UserDefaults.standard.set([language.rawValue], forKey: "AppleLanguages")
+        matchUIKitDirection(to: language)
+    }
+
+    /// iOS's own parts of the screens (bars, lists, text boxes) take their direction once, when the
+    /// app opens. Opened in Arabic and then switched to English, they stayed right to left and the
+    /// English came out mirrored (owner's test on an iPhone). In that case they are now forced left
+    /// to right and RootView rebuilds every screen, like reopening the app. (Opened in English and
+    /// then switched to Arabic already worked: SwiftUI turns its screens right to left by itself.)
+    private func matchUIKitDirection(to language: AppLanguage) {
+        let force = UIApplication.shared.userInterfaceLayoutDirection == .rightToLeft && !language.isRightToLeft
+        guard force != forcesLeftToRight else { return }
+        UIView.appearance().semanticContentAttribute = force ? .forceLeftToRight : .unspecified
+        forcesLeftToRight = force
     }
 
     /// Creates the 7 starter adhkar once. Safe to call again: it never duplicates them and never

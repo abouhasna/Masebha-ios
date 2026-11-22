@@ -23,6 +23,37 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.tabButton("الأذكار").waitForExistence(timeout: 10))
     }
 
+    /// The owner's case: the app was opened in Arabic (iOS's own bars and lists start right to left),
+    /// then switched to English. Every screen is rebuilt left to right, like reopening the app.
+    @MainActor
+    func testArabicThenEnglishRebuildsTheScreensLeftToRight() throws {
+        let app = launchApp(LaunchOptions(language: "ar", systemLanguage: "ar"))
+        app.openSettings(moreLabel: "المزيد")
+        let language = app.element("settings.language")
+        app.swipeUpUntil(language)
+        language.tap()
+        app.text("English").tap()
+
+        // Rebuilt from the first tab, in English, left to right.
+        let azkar = app.tabButton("Azkar")
+        XCTAssertTrue(azkar.waitForExistence(timeout: 10))
+        let card = app.card("سبحان الله")   // the user's texts stay as they are
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        screenshot(app, "L1-arabic-then-english-list")
+        XCTAssertLessThan(azkar.frame.midX, app.tabButton("More").frame.midX, "Tabs are still right to left")
+        let menu = card.buttons.matching(identifier: "card.menu").firstMatch
+        XCTAssertGreaterThan(menu.frame.midX, card.frame.midX, "The card menu should be on the right in English")
+
+        app.openSettings()
+        XCTAssertTrue(app.element("settings.language").waitForExistence(timeout: 5))
+        screenshot(app, "L2-arabic-then-english-settings")
+        app.tab("Azkar")
+        app.openCard("سبحان الله")
+        app.count(3)
+        XCTAssertEqual(app.value("counter.current"), "3")
+        screenshot(app, "L3-arabic-then-english-counter")
+    }
+
     @MainActor
     func testFreeThemeAndLockedSupporterTheme() throws {
         let app = launchApp()

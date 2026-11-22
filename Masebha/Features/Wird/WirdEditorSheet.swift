@@ -53,9 +53,7 @@ struct WirdEditorSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField(tr("wird.editor.name"), text: $name)
-                        .appFont(18, .regular)
-                        .accessibilityIdentifier("wird.editor.name")
+                    PlainTextField(placeholder: tr("wird.editor.name"), text: $name, identifier: "wird.editor.name")
                 } header: {
                     Text(tr("wird.editor.name"))
                 }
@@ -70,11 +68,8 @@ struct WirdEditorSheet: View {
                             Text(tr("wird.editor.target"))
                                 .appFont(16, .regular)
                                 .foregroundStyle(.secondary)
-                            TextField("33", text: $row.target)
-                                .keyboardType(.numberPad)
-                                .multilineTextAlignment(.trailing)
-                                .appFont(18, .regular)
-                                .accessibilityIdentifier("wird.editor.target")
+                            PlainTextField(placeholder: "33", text: $row.target, identifier: "wird.editor.target",
+                                           keyboard: .asciiCapableNumberPad, trailing: true)
                                 .onChange(of: row.target) { _, value in
                                     let clean = DhikrForm.digitsOnly(value, maxDigits: WirdForm.maxTargetDigits)
                                     if clean != value { row.target = clean }

@@ -35,7 +35,6 @@ nonisolated enum FontRegistry {
     static let all: [FontFamily] = [
         standard(key: "ibmplexsansarabic", name: "IBM Plex Sans Arabic", prefix: "IBMPlexSansArabic", paid: false),
         standard(key: "tajawal", name: "Tajawal", prefix: "Tajawal", paid: false),
-        standard(key: "handjet", name: "Handjet", prefix: "Handjet", paid: true),
         standard(key: "cairo", name: "Cairo", prefix: "Cairo", paid: true),
         standard(key: "playpensansarabic", name: "Playpen Sans Arabic", prefix: "PlaypenSansArabic", paid: true),
         // Reem Kufi has no light weights; Android maps them to regular too.

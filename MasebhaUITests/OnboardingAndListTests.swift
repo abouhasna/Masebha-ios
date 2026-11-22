@@ -49,20 +49,25 @@ final class OnboardingAndListTests: XCTestCase {
         let save = app.buttons["editor.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap()
-        XCTAssertEqual(app.element("editor.problem").label, "Please fill in the fields")
+        let problem = app.element("editor.problem")
+        XCTAssertEqual(problem.label, "Please fill in the fields")
+        // Each error sits right under its field (it used to be at the bottom, under the keyboard).
+        let loop = app.textFields["editor.loopSize"]
+        let total = app.textFields["editor.total"]
+        XCTAssertLessThan(problem.frame.minY, loop.frame.minY, "The missing name's error is not under the name")
 
         let name = app.textFields["editor.name"].exists ? app.textFields["editor.name"] : app.textViews["editor.name"]
         name.tap()
         name.typeText("Test dhikr")
-        let loop = app.textFields["editor.loopSize"]
         loop.tap()
         loop.typeText("0")
         save.tap()
-        XCTAssertEqual(app.element("editor.problem").label, "Beads count cannot be zero")
+        XCTAssertEqual(problem.label, "Beads count cannot be zero")
+        XCTAssertGreaterThan(problem.frame.minY, loop.frame.maxY)
+        XCTAssertLessThan(problem.frame.maxY, total.frame.minY, "The beads error is not under the beads field")
 
         loop.tap()
         loop.typeText(XCUIKeyboardKey.delete.rawValue + "10")
-        let total = app.textFields["editor.total"]
         total.tap()
         total.typeText("5")
         save.tap()

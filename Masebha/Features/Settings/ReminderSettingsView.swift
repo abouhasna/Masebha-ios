@@ -23,11 +23,9 @@ struct ReminderSettingsView: View {
 
                 HStack(spacing: 12) {
                     Text(tr("reminder.title_hint")).appFont(16, .medium).foregroundStyle(.white)
-                    TextField(tr("app.name"), text: $title)   // empty = the app name, like Android
-                        .appFont(16, .regular)
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.trailing)
-                        .accessibilityIdentifier("reminder.title")
+                    // Empty = the app name, like Android.
+                    PlainTextField(placeholder: tr("app.name"), text: $title, identifier: "reminder.title",
+                                   size: 16, trailing: true, textColor: .white)
                 }
                 .settingsRowBackground()
 
