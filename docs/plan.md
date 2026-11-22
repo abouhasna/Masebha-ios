@@ -194,6 +194,11 @@ These are small differences from Android, decided during the build. Each one is 
 - **Hijri month names are copied from Java's output**, so both apps print the same text. A test compares the iOS dates with Java's for 2020–2035.
 - **The reminder row shows the real iOS status**: off, the scheduled time, or notifications not allowed.
 
+## Release pipeline
+
+- TestFlight uploads work (2026-11-22, version 1.0, build = TestFlight workflow run number). See `CLAUDE.md`.
+- Apple's upload warning: from **April 2027**, apps must be built with the iOS 27 SDK (Xcode 27). Move `select-xcode.sh` to Xcode 27 once GitHub's runners have it; the CI simulators then run iOS 27 too (the owner's phone runs iOS 27).
+
 ## Waiting on the owner
 
 - Real Android backup files, to confirm the import with real data (a hand-made Android-format file is tested meanwhile).
