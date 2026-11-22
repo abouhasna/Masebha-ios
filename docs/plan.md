@@ -145,7 +145,7 @@ Acceptance:
 - **Announcement:** read with one HTTPS request (Firestore REST, no Firebase SDK) from project `masebhaproject`, collection `masebha`, document **`ios_popup`** (iOS only, same fields as Android's popup). Every field is checked: a broken image or a non-web link is left out, a broken document shows nothing. Each version is shown once.
 - **Promos:** only the Telegram invitation, from launch 13, once. **No support popup** (owner's decision): non-supporters already see the explanation in the Wird tab.
 - **Rating:** Apple's own prompt, once, when the user comes back from counting, from launch 7 (Apple advises against asking at launch; Apple shows it at most 3 times a year). More → "Rate the app" opens the App Store review page once the app's id is known (Apple's prompt until then).
-- **Sharing:** More → "Share the app" sends Android's share text with the App Store link (the website until the app's id is known: `AppLinks.appStoreID`).
+- **Sharing:** More → "Share the app" sends Android's share text with the App Store link (`AppLinks.appStoreID` = 6837946006, set on 2026-11-22 when the app was created in App Store Connect).
 - **Wird (owner's review):** "1 / 23" next to the progress bar, above the zikr (no title, like Android); "Wird completed" on a green card; the list's "Done" badge is white on green.
 - **Font step-down (owner's request):** before the 16 pt fallback, the font gets one point smaller at a time, so a slightly long zikr keeps a large size. Measurements are cached.
 
@@ -200,4 +200,3 @@ These are small differences from Android, decided during the build. Each one is 
 - The two products in App Store Connect with the IDs above, and their prices (needs the $99 account).
 - A sharper 1024 px app icon before release. The current icon is the 512 px Android asset, upscaled.
 - The iOS Firestore document `ios_popup` (see "Firebase setup" above).
-- The app's Apple ID number once the app exists in App Store Connect (`AppLinks.appStoreID`, for sharing and the review page).

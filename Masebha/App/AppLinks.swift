@@ -13,9 +13,10 @@ enum AppLinks {
     /// Apple's standard Terms of Use (EULA), required next to a subscription.
     static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 
-    /// The app's Apple ID number (App Store Connect → App Information → Apple ID). Until it is set,
-    /// sharing uses the website and "Rate" shows Apple's rating prompt.
-    static let appStoreID: String? = nil
+    /// The app's Apple ID number (App Store Connect → App Information → Apple ID). Its App Store
+    /// page opens for everyone once the app is live. (Without an id, sharing would use the website
+    /// and "Rate" Apple's rating prompt.)
+    static let appStoreID: String? = "6837946006"
     /// What "Share the app" sends: the App Store page, or the website until the id is known.
     static var store: URL {
         appStoreID.flatMap { URL(string: "https://apps.apple.com/app/id\($0)") } ?? website("")
