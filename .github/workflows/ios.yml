@@ -1,5 +1,7 @@
-# Builds the app on a cloud Mac, runs all tests in the iOS Simulator,
-# saves screenshots, and produces an unsigned .ipa for sideloading.
+# Builds the app on a cloud Mac, runs the unit tests in the iOS Simulator, and produces an
+# unsigned .ipa for sideloading (about 15 minutes).
+# The UI tests, their screenshots and the filmed walkthrough (about 35 minutes more) run only on
+# demand: GitHub → Actions → iOS CI → "Run workflow" → tick "UI tests" (or: gh workflow run ios.yml -f ui_tests=true).
 name: iOS CI
 
 on:
@@ -7,6 +9,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      ui_tests:
+        description: "UI tests, screenshots and the filmed walkthrough too"
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -40,8 +47,8 @@ jobs:
         id: sim
         run: echo "udid=$(bash scripts/ci/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
 
-      - name: Run unit and UI tests
-        run: bash scripts/ci/run-tests.sh "${{ steps.sim.outputs.udid }}"
+      - name: Run tests (unit; UI too when asked)
+        run: bash scripts/ci/run-tests.sh "${{ steps.sim.outputs.udid }}" "${{ inputs.ui_tests && 'all' || 'unit' }}"
 
       - name: Export test summary and screenshots
         if: always()
@@ -73,10 +80,11 @@ jobs:
       # A human-paced walk through the app, filmed, for the owner to watch (after the IPA,
       # so a problem in the film never blocks the build).
       - name: Film the walkthrough
+        if: inputs.ui_tests
         run: bash scripts/ci/record-walkthrough.sh "${{ steps.sim.outputs.udid }}"
 
       - name: Upload walkthrough video
-        if: always()
+        if: always() && inputs.ui_tests
         uses: actions/upload-artifact@v7
         with:
           name: walkthrough-video

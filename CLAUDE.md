@@ -24,12 +24,11 @@ Product decisions and roadmap: [`docs/plan.md`](docs/plan.md). Read it before st
 Development happens on Windows, and nothing compiles locally. Every build runs on GitHub Actions: [`.github/workflows/ios.yml`](.github/workflows/ios.yml), using `macos-26` and the newest stable Xcode 26.
 
 - `project.yml` (XcodeGen, pinned to 2.46.0) defines the project. The `.xcodeproj` is generated on CI. Never commit it or edit it.
-- **Each push to `main`:**
+- **Each push to `main`** (about 15 minutes; the owner tests on a real iPhone):
   1. generates the project;
-  2. runs unit and UI tests in the Simulator;
-  3. exports screenshots;
-  4. builds an unsigned `Masebha-dev.ipa` with bundle ID `nafii.masebha.dev` (with `DEV_BUILD`: the Settings switch to try supporter features, since purchases cannot work in a sideloaded build);
-  5. films `WalkthroughVideoTests` (a human-paced walk through the app in Arabic) as `walkthrough.mp4`.
+  2. runs the unit tests in the Simulator;
+  3. builds an unsigned `Masebha-dev.ipa` with bundle ID `nafii.masebha.dev` (with `DEV_BUILD`: the Settings switch to try supporter features, since purchases cannot work in a sideloaded build).
+- **On demand** (`gh workflow run ios.yml -f ui_tests=true`, about 35 minutes more): the UI tests and their screenshots, and the filmed `WalkthroughVideoTests` (`walkthrough.mp4`). Use it after UI changes that the owner cannot easily check on the phone.
 - **Inspecting a run.** `gh` lives at `C:\Program Files\GitHub CLI\gh.exe` if it is not on PATH.
   - `gh run list`, `gh run watch <id>`
   - `gh run view <id> --log-failed`
