@@ -37,7 +37,7 @@ Development happens on Windows, and nothing compiles locally. Every build runs o
   - `gh run download <id> -n Masebha-dev-ipa`
 - **TestFlight** ([`.github/workflows/testflight.yml`](.github/workflows/testflight.yml)): after "iOS CI" passes on a push to `main`, the App Store build (`nafii.masebha`, no `DEV_BUILD`) is archived and uploaded. Build number = the workflow's run number. Signing is created by Xcode through the App Store Connect API key; the secrets are `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`. App Store Connect app id: 6837946006.
 - **Installing on the owner's iPhone.** TestFlight (the owner's main way). The sideloaded `Masebha-dev.ipa` (Sideloadly, 7 days) stays available for the supporter test switch.
-- **CI minutes.** The repo is public, so standard runners are free. If it goes private, it gets about 200 macOS minutes/month; batch changes then.
+- **CI minutes.** The repo is **private** since 2026-11-22 (owner's request): about 200 macOS minutes a month on GitHub's free plan. A push costs about 20 (CI ~15 + TestFlight ~5), so batch changes into fewer pushes and use `[skip ci]` for docs-only commits.
 - Write Swift carefully. Compiler errors only show up in CI logs, and each round costs about 10 minutes.
 
 ## Architecture
@@ -75,4 +75,4 @@ Pure logic                    counter math, wird day rules, backup codec; no UI,
   - Save screenshots as `XCTAttachment`s and look at them after each run.
 - **Digits** are ASCII everywhere, except the Hijri date in Arabic, which uses Arabic-Indic digits (as on Android).
 - **Display scope:** light mode forced, portrait only, iPhone only, iOS 17+.
-- **The repo is public: never commit secrets.** That means certificates, provisioning profiles, `.p8` keys, and `.env` files.
+- **Never commit secrets**, even though the repo is private now. That means certificates, provisioning profiles, `.p8` keys, and `.env` files.
