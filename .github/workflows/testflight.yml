@@ -1,0 +1,49 @@
+# Sends the App Store build to TestFlight (Apple's test app) after "iOS CI" passes on main,
+# or on demand (GitHub → Actions → TestFlight → "Run workflow", or: gh workflow run testflight.yml).
+# The owner installs it from the TestFlight app: no cable, no 7-day expiry, sandbox purchases.
+name: TestFlight
+
+on:
+  workflow_run:
+    workflows: ["iOS CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One upload at a time; a newer push waits instead of cancelling an upload halfway.
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    name: Archive and upload
+    # Only builds whose tests passed, and only pushes (not the on-demand UI test runs).
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Select Xcode 26
+        run: bash scripts/ci/select-xcode.sh
+
+      - name: Install XcodeGen
+        run: bash scripts/ci/install-xcodegen.sh
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Archive and upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: bash scripts/ci/upload-testflight.sh "${{ github.run_number }}"

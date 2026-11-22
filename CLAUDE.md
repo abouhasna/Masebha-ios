@@ -35,9 +35,8 @@ Development happens on Windows, and nothing compiles locally. Every build runs o
   - `gh run download <id> -n test-results` (screenshots + summary)
   - `gh run download <id> -n walkthrough-video`
   - `gh run download <id> -n Masebha-dev-ipa`
-- **Installing on the owner's iPhone.**
-  - Until purchases (Leap 2): Sideloadly and a free Apple ID. The build expires after 7 days.
-  - From Leap 2: the paid developer account and TestFlight.
+- **TestFlight** ([`.github/workflows/testflight.yml`](.github/workflows/testflight.yml)): after "iOS CI" passes on a push to `main`, the App Store build (`nafii.masebha`, no `DEV_BUILD`) is archived and uploaded. Build number = the workflow's run number. Signing is created by Xcode through the App Store Connect API key; the secrets are `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`. App Store Connect app id: 6837946006.
+- **Installing on the owner's iPhone.** TestFlight (the owner's main way). The sideloaded `Masebha-dev.ipa` (Sideloadly, 7 days) stays available for the supporter test switch.
 - **CI minutes.** The repo is public, so standard runners are free. If it goes private, it gets about 200 macOS minutes/month; batch changes then.
 - Write Swift carefully. Compiler errors only show up in CI logs, and each round costs about 10 minutes.
 
