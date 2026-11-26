@@ -20,7 +20,10 @@ struct LaunchOptions {
     /// Pretends this is the n-th launch (implies popups), e.g. 13 for the Telegram invitation.
     var launchCount: Int?
     /// The language iOS opens the app in ("ar": its own bars and lists start right to left), like
-    /// a phone where the app was last used in that language.
+    /// a phone where the app was last used in that language. By default the app's own language
+    /// (English for a first launch), as on a real phone, where the app keeps the two in step. Set
+    /// it explicitly so a test never inherits the language the previous test left behind (the
+    /// reset inside the app comes too late: iOS has already read it).
     var systemLanguage: String?
 }
 
@@ -37,7 +40,8 @@ extension XCTestCase {
         if options.demoData { app.launchEnvironment["UITEST_DEMO_DATA"] = "1" }
         if options.announcement { app.launchEnvironment["UITEST_ANNOUNCEMENT"] = "1" }
         if let count = options.launchCount { app.launchEnvironment["UITEST_LAUNCH_COUNT"] = String(count) }
-        if let code = options.systemLanguage { app.launchArguments += ["-AppleLanguages", "(\(code))"] }
+        let system = options.systemLanguage ?? options.language ?? "en"
+        app.launchArguments += ["-AppleLanguages", "(\(system))"]
         if !options.popups && !options.announcement && options.launchCount == nil {
             app.launchEnvironment["UITEST_SKIP_POPUPS"] = "1"
         }
@@ -197,7 +201,15 @@ extension XCUIApplication {
     func goBack() {
         let back = navigationBars.buttons.matching(
             NSPredicate(format: "identifier == 'BackButton' OR label IN {'Back', 'رجوع', 'السابق'}")).firstMatch
-        (back.exists ? back : navigationBars.buttons.element(boundBy: 0)).tap()
+        if back.exists {
+            back.tap()
+        } else if navigationBars.firstMatch.exists {
+            navigationBars.buttons.element(boundBy: 0).tap()
+        } else {
+            // iPhone Duo: the top bar is a vertical strip, not a navigation bar. Never by the label
+            // "السابق" here: it is also the counter's Previous button.
+            buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label IN {'Back', 'رجوع'}")).firstMatch.tap()
+        }
     }
 
     /// Taps a menu item / dialog button by its visible text.
@@ -217,9 +229,13 @@ extension XCUIApplication {
         }
     }
 
-    /// A button of the bottom tab bar, by its visible title.
+    /// A button of the bottom tab bar, by its visible title. On iPhone Duo the tab bar is a vertical
+    /// strip that is not reported as a tab bar; there any button with that title, except the
+    /// counter's ⋮ (its Arabic label is also "المزيد").
     func tabButton(_ label: String) -> XCUIElement {
-        tabBars.buttons[label]
+        let inTabBar = tabBars.buttons[label]
+        if inTabBar.exists || tabBars.firstMatch.exists { return inTabBar }
+        return buttons.matching(NSPredicate(format: "label == %@ AND identifier != 'counter.more'", label)).firstMatch
     }
 
     func tab(_ label: String) {

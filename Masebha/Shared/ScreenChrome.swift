@@ -11,8 +11,11 @@ struct ActionPill<Content: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            content
+        // A row in the usual top bar. On iPhone Duo the bar can be a narrow vertical strip where the
+        // row does not fit (the timer button went off screen), so the buttons stack there instead.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) { content }
+            VStack(spacing: 0) { content }
         }
         .foregroundStyle(color)
         .padding(.horizontal, 4)

@@ -15,7 +15,7 @@ final class SettingsUITests: XCTestCase {
         language.tap()
         app.text("العربية").tap()
         XCTAssertTrue(app.tabButton("المزيد").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.text("الإعدادات").exists || app.text("اللغة").exists)
+        XCTAssertTrue(app.text("الإعدادات").waitForExistence(timeout: 5) || app.text("اللغة").exists)
         app.tab("الأذكار")
         XCTAssertTrue(app.card("Subhan Allah").waitForExistence(timeout: 5))   // the user's texts stay as they are
 
@@ -45,13 +45,68 @@ final class SettingsUITests: XCTestCase {
         XCTAssertGreaterThan(menu.frame.midX, card.frame.midX, "The card menu should be on the right in English")
 
         app.openSettings()
-        XCTAssertTrue(app.element("settings.language").waitForExistence(timeout: 5))
+        // The top rows: since iOS 27, rows below the screen exist only once scrolled to.
+        XCTAssertTrue(app.element("settings.theme").waitForExistence(timeout: 5))
+        assertBackButton(app, onTheLeft: true)
         screenshot(app, "L2-arabic-then-english-settings")
         app.tab("Azkar")
         app.openCard("سبحان الله")
         app.count(3)
         XCTAssertEqual(app.value("counter.current"), "3")
         screenshot(app, "L3-arabic-then-english-counter")
+    }
+
+    /// An iPhone in Arabic, and the user picks English on the first launch: iOS opened the app
+    /// right to left. Every screen must be left to right, never mirrored (iOS 27 SDK: the back
+    /// arrows pointed the wrong way and Settings was drawn as a mirror image).
+    @MainActor
+    func testArabicIPhoneChoosingEnglishAtFirstLaunch() throws {
+        let app = launchApp(LaunchOptions(language: nil, systemLanguage: "ar"))
+        XCTAssertTrue(app.element("language.english").waitForExistence(timeout: 10))
+        app.element("language.english").tap()
+        let azkar = app.tabButton("Azkar")
+        XCTAssertTrue(azkar.waitForExistence(timeout: 10))
+        XCTAssertLessThan(azkar.frame.midX, app.tabButton("More").frame.midX, "Tabs should be left to right")
+        screenshot(app, "L4-arabic-iphone-english-list")
+        app.openSettings()
+        XCTAssertTrue(app.element("settings.theme").waitForExistence(timeout: 5))
+        assertBackButton(app, onTheLeft: true)
+        screenshot(app, "L5-arabic-iphone-english-settings")
+        app.tab("Azkar")
+        app.openCard("Subhan Allah")
+        assertBackButton(app, onTheLeft: true)
+        screenshot(app, "L6-arabic-iphone-english-counter")
+    }
+
+    /// The other way: an iPhone in English, and the user picks Arabic on the first launch.
+    @MainActor
+    func testEnglishIPhoneChoosingArabicAtFirstLaunch() throws {
+        let app = launchApp(LaunchOptions(language: nil, systemLanguage: "en"))
+        XCTAssertTrue(app.element("language.arabic").waitForExistence(timeout: 10))
+        app.element("language.arabic").tap()
+        let azkar = app.tabButton("الأذكار")
+        XCTAssertTrue(azkar.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(azkar.frame.midX, app.tabButton("المزيد").frame.midX, "Tabs should be right to left")
+        screenshot(app, "L7-english-iphone-arabic-list")
+        app.openSettings(moreLabel: "المزيد")
+        XCTAssertTrue(app.element("settings.theme").waitForExistence(timeout: 5))
+        assertBackButton(app, onTheLeft: false)
+        screenshot(app, "L8-english-iphone-arabic-settings")
+        app.tab("الأذكار")
+        app.openCard("سبحان الله")
+        assertBackButton(app, onTheLeft: false)
+        screenshot(app, "L9-english-iphone-arabic-counter")
+    }
+
+    /// The back button sits on the reading side: left in English, right in Arabic.
+    @MainActor
+    private func assertBackButton(_ app: XCUIApplication, onTheLeft: Bool, file: StaticString = #filePath,
+                                  line: UInt = #line) {
+        // Not the counter's own buttons (▶ ☾ − ⋮, ids "counter.…").
+        let back = app.navigationBars.buttons.matching(NSPredicate(format: "NOT (identifier BEGINSWITH 'counter.')")).firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "No back button", file: file, line: line)
+        let isLeft = back.frame.midX < app.frame.midX
+        XCTAssertEqual(isLeft, onTheLeft, "The back button is on the wrong side", file: file, line: line)
     }
 
     @MainActor

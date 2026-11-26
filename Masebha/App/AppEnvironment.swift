@@ -75,10 +75,24 @@ final class AppEnvironment {
     /// to right and RootView rebuilds every screen, like reopening the app. (Opened in English and
     /// then switched to Arabic already worked: SwiftUI turns its screens right to left by itself.)
     private func matchUIKitDirection(to language: AppLanguage) {
+        applyLayoutDirection()
         let force = UIApplication.shared.userInterfaceLayoutDirection == .rightToLeft && !language.isRightToLeft
         guard force != forcesLeftToRight else { return }
         UIView.appearance().semanticContentAttribute = force ? .forceLeftToRight : .unspecified
         forcesLeftToRight = force
+    }
+
+    /// Gives iOS's own parts of the screens the app language's direction, for the whole window.
+    /// Needed since the iOS 27 SDK: when iOS opened the app in Arabic and the app is in English
+    /// (an Arabic iPhone choosing English, or a switch to English while the app runs), the back
+    /// arrows pointed the wrong way and some lists were drawn as a mirror image. When the two
+    /// languages agree this changes nothing. Called on every language change (the first choice
+    /// included) and when the root screen appears after a launch (before that there is no window).
+    func applyLayoutDirection() {
+        let direction: UITraitEnvironmentLayoutDirection = settings.language.isRightToLeft ? .rightToLeft : .leftToRight
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            scene.traitOverrides.layoutDirection = direction
+        }
     }
 
     /// Creates the 7 starter adhkar once. Safe to call again: it never duplicates them and never

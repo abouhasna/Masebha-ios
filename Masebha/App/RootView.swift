@@ -18,6 +18,10 @@ struct RootView: View {
         // Rebuilds every screen when iOS's own parts must change direction (see matchUIKitDirection).
         .id(environment.forcesLeftToRight)
         .appLanguageAndFont(environment)
+        .onAppear {
+            // Not before the first choice: the language picker keeps iOS's own direction.
+            if settings.languageChosen { environment.applyLayoutDirection() }
+        }
         .task {
             await environment.refreshReminder()
         }
