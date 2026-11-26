@@ -26,6 +26,8 @@ xcodebuild build \
 # The switch must really be in this build (its id exists only inside `#if DEBUG || DEV_BUILD`).
 app=build/dd-device/Build/Products/Release-iphoneos/Masebha.app
 grep -aq "settings.debugSupporter" "$app/Masebha" || { echo "DEV_BUILD flag missing from the test build"; exit 1; }
+# Apple's privacy manifest must be inside the app and be a valid plist (App Store requirement).
+plutil -lint "$app/PrivacyInfo.xcprivacy" || { echo "::error::PrivacyInfo.xcprivacy missing or invalid in the app"; exit 1; }
 
 cp -R "$app" build/ipa/Payload/
 (cd build/ipa && zip -qry ../Masebha-dev.ipa Payload)

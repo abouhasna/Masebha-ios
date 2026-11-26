@@ -23,7 +23,8 @@ jobs:
     name: Archive and upload
     # Only builds whose tests passed, and only pushes (not the on-demand UI test runs).
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
-    runs-on: macos-26
+    # GitHub's Xcode 27 image (macOS 27, Apple Silicon), the same as iOS CI.
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - name: Check out
@@ -31,7 +32,7 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      - name: Select Xcode 26
+      - name: Select Xcode 27
         run: bash scripts/ci/select-xcode.sh
 
       - name: Install XcodeGen

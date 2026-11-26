@@ -2,6 +2,8 @@
 # unsigned .ipa for sideloading (about 15 minutes).
 # The UI tests, their screenshots and the filmed walkthrough (about 35 minutes more) run only on
 # demand: GitHub → Actions → iOS CI → "Run workflow" → tick "UI tests" (or: gh workflow run ios.yml -f ui_tests=true).
+# The screenshot tour on the iPhone Duo simulator (App Store Duo screenshots) also runs only on
+# demand: tick "iPhone Duo screenshots" (or: gh workflow run ios.yml -f duo_screenshots=true).
 name: iOS CI
 
 on:
@@ -12,6 +14,10 @@ on:
     inputs:
       ui_tests:
         description: "UI tests, screenshots and the filmed walkthrough too"
+        type: boolean
+        default: false
+      duo_screenshots:
+        description: "iPhone Duo screenshots (the screenshot tour on the Duo simulator)"
         type: boolean
         default: false
 
@@ -25,8 +31,9 @@ permissions:
 jobs:
   build-test-package:
     name: Build, test, package
-    runs-on: macos-26
-    timeout-minutes: 75
+    # GitHub's Xcode 27 image (macOS 27, Apple Silicon). Each GitHub image carries one Xcode major.
+    runs-on: xcode-27
+    timeout-minutes: 120
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -34,7 +41,7 @@ jobs:
       - name: Check translations (every key in Arabic and English)
         run: python3 -I scripts/ci/check_strings.py
 
-      - name: Select Xcode 26
+      - name: Select Xcode 27
         run: bash scripts/ci/select-xcode.sh
 
       - name: Install XcodeGen
@@ -89,5 +96,34 @@ jobs:
         with:
           name: walkthrough-video
           path: build/walkthrough.*
+          if-no-files-found: warn
+          retention-days: 14
+
+      # iPhone Duo (on demand, last so it never blocks the steps above): the screenshot tour on the
+      # Duo simulator. The simulator stays folded, so the screenshots show the Duo's outer screen
+      # (1398 × 2034, an App Store Duo size). Xcode has no official way to unfold it from a test.
+      - name: Pick the iPhone Duo simulator
+        id: duo
+        if: ${{ !cancelled() && inputs.duo_screenshots }}
+        run: |
+          udid="$(bash scripts/ci/pick-simulator.sh 'iPhone Duo')"
+          echo "udid=${udid}" >> "$GITHUB_OUTPUT"
+
+      - name: Screenshot tour on iPhone Duo
+        if: ${{ !cancelled() && inputs.duo_screenshots && steps.duo.outputs.udid != '' }}
+        run: bash scripts/ci/run-tests.sh "${{ steps.duo.outputs.udid }}" tour build/DuoResults.xcresult
+
+      - name: Export iPhone Duo screenshots
+        if: ${{ !cancelled() && inputs.duo_screenshots }}
+        run: bash scripts/ci/export-test-results.sh build/DuoResults.xcresult build/duo-results
+
+      - name: Upload iPhone Duo screenshots
+        if: ${{ !cancelled() && inputs.duo_screenshots }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: duo-screenshots
+          path: |
+            build/duo-results/summary.json
+            build/duo-results/screenshots
           if-no-files-found: warn
           retention-days: 14

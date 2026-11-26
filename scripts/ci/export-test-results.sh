@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Extracts a readable summary and all screenshots from the test result bundle.
+# Extracts a readable summary and all screenshots from a test result bundle.
+# Usage: export-test-results.sh [result bundle] [output folder]
+#        (defaults: build/TestResults.xcresult, build/test-results)
 # Never fails the job: it runs after failed tests too, to show what went wrong.
 set -uo pipefail
 
-result="build/TestResults.xcresult"
-out="build/test-results"
+result="${1:-build/TestResults.xcresult}"
+out="${2:-build/test-results}"
 mkdir -p "${out}/raw" "${out}/screenshots"
 
 if [[ ! -d "${result}" ]]; then

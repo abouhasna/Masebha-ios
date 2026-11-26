@@ -14,7 +14,7 @@ Agreed with the owner on 2026-11-11. The reference for Android behavior is the A
 | Firestore | Plain HTTPS against the Firestore REST API (no Firebase SDK) |
 | Project | XcodeGen (`project.yml`) |
 | Tests | Swift Testing (unit), StoreKitTest (purchases), XCUITest (UI, with screenshots) |
-| CI | GitHub Actions `macos-26` |
+| CI | GitHub Actions, `xcode-27` image (Xcode 27, iOS 27 SDK) |
 
 ## Android → iOS decisions
 
@@ -197,7 +197,11 @@ These are small differences from Android, decided during the build. Each one is 
 ## Release pipeline
 
 - TestFlight uploads work (2026-11-22, version 1.0, build = TestFlight workflow run number). See `CLAUDE.md`.
-- Apple's upload warning: from **April 2027**, apps must be built with the iOS 27 SDK (Xcode 27). Move `select-xcode.sh` to Xcode 27 once GitHub's runners have it; the CI simulators then run iOS 27 too (the owner's phone runs iOS 27).
+- **Xcode 27 before the first release** (owner's decision, 2026-11-26): from April 2027 the App Store requires the iOS 27 SDK, so the app moved to it before launch, to ship and test the final setup once. Both workflows run on GitHub's `xcode-27` image; `select-xcode.sh` picks the newest stable Xcode 27 (27.2 in Nov 2026). The CI simulators run iOS 27, like the owner's phone.
+- **iPhone Duo** (foldable, Oct 2026). Built with Xcode 27.1 or later, the app fills the Duo's screens; on the inner screen iOS ignores "portrait only" and its bars can turn vertical.
+  - Owner's priority: normal iPhones in portrait. On the Duo the app only has to work: no special layouts. The app's layouts already avoid screen sizes, orientation and device checks, as Apple asks.
+  - App Store screenshots for the Duo are required from April 2027. The on-demand `duo_screenshots` run makes them on the Duo simulator's outer screen (1398 × 2034, one of Apple's Duo sizes). The inner screen (2007 × 2853) would need the simulator unfolded, and Xcode has no official way to do that from a test (only unofficial tools using Apple's private APIs, not used).
+- **Privacy manifest** (`Masebha/PrivacyInfo.xcprivacy`, required by Apple): no tracking, no data collected, and the two "required reason" APIs the app uses: UserDefaults (`CA92.1`, the app's own settings) and `systemUptime` (`35F9.1`, the auto-timer). Add an entry if the app ever uses another API from Apple's list. CI fails if the file is missing from the app.
 
 ## Waiting on the owner
 

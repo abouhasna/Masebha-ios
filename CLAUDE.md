@@ -21,7 +21,7 @@ Product decisions and roadmap: [`docs/plan.md`](docs/plan.md). Read it before st
 
 ## Build and test (there is no Mac)
 
-Development happens on Windows, and nothing compiles locally. Every build runs on GitHub Actions: [`.github/workflows/ios.yml`](.github/workflows/ios.yml), using `macos-26` and the newest stable Xcode 26.
+Development happens on Windows, and nothing compiles locally. Every build runs on GitHub Actions: [`.github/workflows/ios.yml`](.github/workflows/ios.yml), on GitHub's `xcode-27` image with the newest stable Xcode 27 (iOS 27 SDK, required by the App Store from April 2027; 27.1+ also builds for iPhone Duo).
 
 - `project.yml` (XcodeGen, pinned to 2.46.0) defines the project. The `.xcodeproj` is generated on CI. Never commit it or edit it.
 - **Each push to `main`** (about 15 minutes; the owner tests on a real iPhone):
@@ -29,6 +29,7 @@ Development happens on Windows, and nothing compiles locally. Every build runs o
   2. runs the unit tests in the Simulator;
   3. builds an unsigned `Masebha-dev.ipa` with bundle ID `nafii.masebha.dev` (with `DEV_BUILD`: the Settings switch to try supporter features, since purchases cannot work in a sideloaded build).
 - **On demand** (`gh workflow run ios.yml -f ui_tests=true`, about 35 minutes more): the UI tests and their screenshots, and the filmed `WalkthroughVideoTests` (`walkthrough.mp4`). Use it after UI changes that the owner cannot easily check on the phone.
+- **iPhone Duo screenshots, on demand** (`gh workflow run ios.yml -f duo_screenshots=true`): the screenshot tour (`VisualTourTests`) on the Duo simulator, artifact `duo-screenshots`. The simulator stays folded, so it shows the outer screen (1398 × 2034, an App Store Duo size); Xcode has no official way to unfold it from a test.
 - **Inspecting a run.** `gh` lives at `C:\Program Files\GitHub CLI\gh.exe` if it is not on PATH.
   - `gh run list`, `gh run watch <id>`
   - `gh run view <id> --log-failed`
@@ -75,4 +76,5 @@ Pure logic                    counter math, wird day rules, backup codec; no UI,
   - Save screenshots as `XCTAttachment`s and look at them after each run.
 - **Digits** are ASCII everywhere, except the Hijri date in Arabic, which uses Arabic-Indic digits (as on Android).
 - **Display scope:** light mode forced, portrait only, iPhone only, iOS 17+.
+  - iPhone Duo: its inner screen ignores "portrait only" for apps built with Xcode 27.1+. Owner's decision (2026-11-26): normal iPhones in portrait come first; on the Duo the app only has to work (no special layouts). Never use screen sizes, orientation or device type for layout (Apple's Duo rule).
 - **Never commit secrets**, even though the repo is private now. That means certificates, provisioning profiles, `.p8` keys, and `.env` files.

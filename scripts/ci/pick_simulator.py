@@ -1,13 +1,15 @@
 """Reads `simctl list devices --json` from stdin and prints the best iPhone simulator UDID.
 
 Prefers the newest iOS runtime not newer than the SDK, then a plain model
-("iPhone 17") over Pro/Max/Plus variants, because it is closest to a typical user's phone.
+("iPhone 17") over Pro/Max/Plus/Duo variants, because it is closest to a typical user's phone.
+With a device name as the second argument (e.g. "iPhone Duo"), only that model is used.
 """
 import json
 import re
 import sys
 
 sdk = tuple(int(part) for part in sys.argv[1].split(".")[:2])
+wanted = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else None
 devices = json.load(sys.stdin)["devices"]
 
 candidates = []
@@ -20,12 +22,15 @@ for runtime, items in devices.items():
         continue
     for device in items:
         name = device.get("name", "")
-        if device.get("isAvailable", False) and name.startswith("iPhone"):
-            is_plain = re.fullmatch(r"iPhone \d+", name) is not None
-            candidates.append((version, is_plain, name, device["udid"]))
+        if not device.get("isAvailable", False) or not name.startswith("iPhone"):
+            continue
+        if wanted and name != wanted:
+            continue
+        is_plain = re.fullmatch(r"iPhone \d+", name) is not None
+        candidates.append((version, is_plain, name, device["udid"]))
 
 if not candidates:
-    print("No available iPhone simulator found", file=sys.stderr)
+    print(f"No available {wanted or 'iPhone'} simulator found", file=sys.stderr)
     sys.exit(1)
 
 runtimes = sorted({c[0] for c in candidates}, reverse=True)
