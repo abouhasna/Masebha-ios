@@ -100,8 +100,8 @@ jobs:
           retention-days: 14
 
       # iPhone Duo (on demand, last so it never blocks the steps above): the screenshot tour on the
-      # Duo simulator. The simulator stays folded, so the screenshots show the Duo's outer screen
-      # (1398 × 2034, an App Store Duo size). Xcode has no official way to unfold it from a test.
+      # Duo simulator, folded (outer screen, 1398 × 2034) and unfolded (inner screen, upright and
+      # sideways). duo-screenshots.sh folds and unfolds it with an open-source tool (CI only).
       - name: Pick the iPhone Duo simulator
         id: duo
         if: ${{ !cancelled() && inputs.duo_screenshots }}
@@ -109,13 +109,16 @@ jobs:
           udid="$(bash scripts/ci/pick-simulator.sh 'iPhone Duo')"
           echo "udid=${udid}" >> "$GITHUB_OUTPUT"
 
-      - name: Screenshot tour on iPhone Duo
+      - name: Screenshot tour on iPhone Duo (folded, unfolded, unfolded sideways)
         if: ${{ !cancelled() && inputs.duo_screenshots && steps.duo.outputs.udid != '' }}
-        run: bash scripts/ci/run-tests.sh "${{ steps.duo.outputs.udid }}" tour build/DuoResults.xcresult
+        run: bash scripts/ci/duo-screenshots.sh "${{ steps.duo.outputs.udid }}"
 
       - name: Export iPhone Duo screenshots
         if: ${{ !cancelled() && inputs.duo_screenshots }}
-        run: bash scripts/ci/export-test-results.sh build/DuoResults.xcresult build/duo-results
+        run: |
+          bash scripts/ci/export-test-results.sh build/DuoFolded.xcresult build/duo-results/folded
+          bash scripts/ci/export-test-results.sh build/DuoUnfolded.xcresult build/duo-results/unfolded
+          bash scripts/ci/export-test-results.sh build/DuoUnfoldedLandscape.xcresult build/duo-results/unfolded-sideways
 
       - name: Upload iPhone Duo screenshots
         if: ${{ !cancelled() && inputs.duo_screenshots }}
@@ -123,7 +126,7 @@ jobs:
         with:
           name: duo-screenshots
           path: |
-            build/duo-results/summary.json
-            build/duo-results/screenshots
+            build/duo-results/*/summary.json
+            build/duo-results/*/screenshots
           if-no-files-found: warn
           retention-days: 14

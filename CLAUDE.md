@@ -29,7 +29,8 @@ Development happens on Windows, and nothing compiles locally. Every build runs o
   2. runs the unit tests in the Simulator;
   3. builds an unsigned `Masebha-dev.ipa` with bundle ID `nafii.masebha.dev` (with `DEV_BUILD`: the Settings switch to try supporter features, since purchases cannot work in a sideloaded build).
 - **On demand** (`gh workflow run ios.yml -f ui_tests=true`, about 35 minutes more): the UI tests and their screenshots, and the filmed `WalkthroughVideoTests` (`walkthrough.mp4`). Use it after UI changes that the owner cannot easily check on the phone.
-- **iPhone Duo screenshots, on demand** (`gh workflow run ios.yml -f duo_screenshots=true`): the screenshot tour (`VisualTourTests`) on the Duo simulator, artifact `duo-screenshots`. The simulator stays folded, so it shows the outer screen (1398 × 2034, an App Store Duo size); Xcode has no official way to unfold it from a test.
+- **iPhone Duo screenshots, on demand** (`gh workflow run ios.yml -f duo_screenshots=true`): the screenshot tour (`VisualTourTests`) on the Duo simulator three times: folded (outer screen, 1398 × 2034), unfolded upright and unfolded sideways (inner screen). Artifact `duo-screenshots` (`folded/`, `unfolded/`, `unfolded-sideways/`).
+  - Xcode has no official way to fold the simulator: `scripts/ci/duo-screenshots.sh` uses `scripts/ci/duo-hinge.m` (open source, MIT, private Apple SPI) from the CI Mac. CI only, never in the app.
 - **Inspecting a run.** `gh` lives at `C:\Program Files\GitHub CLI\gh.exe` if it is not on PATH.
   - `gh run list`, `gh run watch <id>`
   - `gh run view <id> --log-failed`
@@ -38,7 +39,7 @@ Development happens on Windows, and nothing compiles locally. Every build runs o
   - `gh run download <id> -n Masebha-dev-ipa`
 - **TestFlight** ([`.github/workflows/testflight.yml`](.github/workflows/testflight.yml)): after "iOS CI" passes on a push to `main`, the App Store build (`nafii.masebha`, no `DEV_BUILD`) is archived and uploaded. Build number = the workflow's run number. Signing is created by Xcode through the App Store Connect API key; the secrets are `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`. App Store Connect app id: 6837946006.
 - **Installing on the owner's iPhone.** TestFlight (the owner's main way). The sideloaded `Masebha-dev.ipa` (Sideloadly, 7 days) stays available for the supporter test switch.
-- **CI minutes.** The repo is **private** since 2026-11-22 (owner's request): about 200 macOS minutes a month on GitHub's free plan. A push costs about 20 (CI ~15 + TestFlight ~5), so batch changes into fewer pushes and use `[skip ci]` for docs-only commits.
+- **CI minutes.** The repo is **public** again since 2026-11-29 (owner's request, for free CI minutes: GitHub's standard runners, `xcode-27` included, cost nothing for public repos). Still use `[skip ci]` for docs-only commits. Never commit secrets: anyone can read the repo and its history (checked clean on 2026-11-29).
 - Write Swift carefully. Compiler errors only show up in CI logs, and each round costs about 10 minutes.
 
 ## Architecture
@@ -76,5 +77,8 @@ Pure logic                    counter math, wird day rules, backup codec; no UI,
   - Save screenshots as `XCTAttachment`s and look at them after each run.
 - **Digits** are ASCII everywhere, except the Hijri date in Arabic, which uses Arabic-Indic digits (as on Android).
 - **Display scope:** light mode forced, portrait only, iPhone only, iOS 17+.
-  - iPhone Duo: its inner screen ignores "portrait only" for apps built with Xcode 27.1+. Owner's decision (2026-11-26): normal iPhones in portrait come first; on the Duo the app only has to work (no special layouts). Never use screen sizes, orientation or device type for layout (Apple's Duo rule).
+  - iPhone Duo: its inner screen ignores "portrait only" for apps built with Xcode 27.1+. Owner's decision (2026-11-29, replaces "it only has to work"): a great foldable experience, shipped before launch, and **nothing changes for normal iPhones**.
+    - The wide layouts (two columns: list + counter / wird session) run only when `horizontalSizeClass == .regular` (the Duo's inner screen; a normal iPhone in portrait is always compact). Put them in new files; the iPhone code path stays as is.
+    - Never use screen sizes, orientation or device type for layout (Apple's Duo rule).
+    - Proof for normal iPhones after every Duo change: all iPhone UI tests green and the iPhone screenshots unchanged.
 - **Never commit secrets**, even though the repo is private now. That means certificates, provisioning profiles, `.p8` keys, and `.env` files.

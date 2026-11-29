@@ -46,6 +46,7 @@ extension XCTestCase {
             app.launchEnvironment["UITEST_SKIP_POPUPS"] = "1"
         }
         app.launch()
+        turnSidewaysIfAsked()
         return app
     }
 
@@ -56,15 +57,36 @@ extension XCTestCase {
         app.terminate()
         app.launchEnvironment = ["UITEST_DISABLE_ANIMATIONS": "1", "UITEST_SKIP_POPUPS": "1"]
         app.launch()
+        turnSidewaysIfAsked()
         return app
     }
 
     @MainActor
     func screenshot(_ app: XCUIApplication, _ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(screenshot: Self.shownScreen(app))
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// iPhone Duo, unfolded (CI sets DUO_DISPLAY=inner, see scripts/ci/duo-screenshots.sh): the main
+    /// screen stays the outer one, which is then off, so the larger (inner) screen is photographed.
+    /// Everywhere else: the app's usual screenshot.
+    @MainActor
+    private static func shownScreen(_ app: XCUIApplication) -> XCUIScreenshot {
+        guard ProcessInfo.processInfo.environment["DUO_DISPLAY"] == "inner" else { return app.screenshot() }
+        func pixels(_ shot: XCUIScreenshot) -> CGFloat {
+            shot.image.size.width * shot.image.size.height * shot.image.scale * shot.image.scale
+        }
+        return XCUIScreen.screens.map { $0.screenshot() }.max { pixels($0) < pixels($1) } ?? app.screenshot()
+    }
+
+    /// iPhone Duo, unfolded sideways (CI sets DUO_ORIENTATION=landscape). Never on a normal iPhone.
+    @MainActor
+    private func turnSidewaysIfAsked() {
+        if ProcessInfo.processInfo.environment["DUO_ORIENTATION"] == "landscape" {
+            XCUIDevice.shared.orientation = .landscapeLeft
+        }
     }
 }
 
@@ -203,13 +225,13 @@ extension XCUIApplication {
             NSPredicate(format: "identifier == 'BackButton' OR label IN {'Back', 'رجوع', 'السابق'}")).firstMatch
         if back.exists {
             back.tap()
-        } else if navigationBars.firstMatch.exists {
-            navigationBars.buttons.element(boundBy: 0).tap()
-        } else {
-            // iPhone Duo: the top bar is a vertical strip, not a navigation bar. Never by the label
-            // "السابق" here: it is also the counter's Previous button.
-            buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label IN {'Back', 'رجوع'}")).firstMatch.tap()
+            return
         }
+        // iPhone Duo: the back button sits in a vertical strip outside the navigation bar (whose
+        // first button would then be one of the counter's ▶ ☾ − ⋮). By id only: "السابق" is also
+        // the counter's Previous button.
+        let duoBack = buttons.matching(identifier: "BackButton").firstMatch
+        (duoBack.exists ? duoBack : navigationBars.buttons.element(boundBy: 0)).tap()
     }
 
     /// Taps a menu item / dialog button by its visible text.
