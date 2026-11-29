@@ -147,6 +147,16 @@ extension XCUIApplication {
         if list.exists { list.swipeUp() } else { swipeUp() }
     }
 
+    /// The same, downwards.
+    func swipeContentDown() {
+        guard ProcessInfo.processInfo.environment["DUO_DISPLAY"] == "inner" else {
+            swipeDown()
+            return
+        }
+        let list = collectionViews.firstMatch.exists ? collectionViews.firstMatch : scrollViews.firstMatch
+        if list.exists { list.swipeDown() } else { swipeDown() }
+    }
+
     /// Whether a card with this name exists anywhere in the list (scrolling if needed).
     func hasCard(_ name: String) -> Bool {
         scrollToCard(name).exists

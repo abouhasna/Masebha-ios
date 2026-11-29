@@ -60,8 +60,14 @@ final class ReminderScheduler {
         }
         var status = await center.authorizationStatus()
         if status == .notDetermined {
-            _ = await center.requestAuthorization()
-            status = await center.authorizationStatus()
+            // iOS's own answer to the question counts, not a second reading of the setting right
+            // after it (on the iOS 27 Simulator, "Allow" was tapped and the reminder was still
+            // reported as not allowed and left unsaved).
+            if await center.requestAuthorization() {
+                status = .authorized
+            } else {
+                status = await center.authorizationStatus()
+            }
         }
         guard Self.isAllowed(status) else {
             center.removePendingRequests(withIdentifiers: [Self.identifier])

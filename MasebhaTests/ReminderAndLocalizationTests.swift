@@ -10,6 +10,8 @@ final class FakeNotificationCenter: NotificationCenterClient {
     var grantOnRequest: Bool
     var requests: [String: UNNotificationRequest] = [:]
     var permissionRequests = 0
+    /// iOS still reports the old status for a moment after the user answers.
+    var statusUpdatesLate = false
 
     init(status: UNAuthorizationStatus, grantOnRequest: Bool = true) {
         self.status = status
@@ -20,7 +22,9 @@ final class FakeNotificationCenter: NotificationCenterClient {
 
     func requestAuthorization() async -> Bool {
         permissionRequests += 1
-        status = grantOnRequest ? .authorized : .denied
+        if !statusUpdatesLate {
+            status = grantOnRequest ? .authorized : .denied
+        }
         return grantOnRequest
     }
 
@@ -76,6 +80,22 @@ struct ReminderSchedulerTests {
 
     @Test func refusedPermissionIsReportedAndNothingIsScheduled() async {
         let center = FakeNotificationCenter(status: .notDetermined, grantOnRequest: false)
+        let scheduler = ReminderScheduler(center: center)
+        #expect(await scheduler.apply(enabled: true, title: "T", body: "B", hour: 8, minute: 0) == .notAllowed)
+        #expect(center.requests.isEmpty)
+    }
+
+    @Test func allowingSchedulesEvenWhileIOSStillReportsTheOldStatus() async {
+        let center = FakeNotificationCenter(status: .notDetermined)
+        center.statusUpdatesLate = true
+        let scheduler = ReminderScheduler(center: center)
+        #expect(await scheduler.apply(enabled: true, title: "T", body: "B", hour: 8, minute: 0) == .scheduled(hour: 8, minute: 0))
+        #expect(center.requests.count == 1)
+    }
+
+    @Test func refusingWhileIOSStillReportsTheOldStatusSchedulesNothing() async {
+        let center = FakeNotificationCenter(status: .notDetermined, grantOnRequest: false)
+        center.statusUpdatesLate = true
         let scheduler = ReminderScheduler(center: center)
         #expect(await scheduler.apply(enabled: true, title: "T", body: "B", hour: 8, minute: 0) == .notAllowed)
         #expect(center.requests.isEmpty)

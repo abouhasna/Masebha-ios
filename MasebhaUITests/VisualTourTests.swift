@@ -60,6 +60,10 @@ final class VisualTourTests: XCTestCase {
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
         screenshot(app, "A09-delete-confirmation")
         app.alerts.firstMatch.buttons["الغاء"].tap()
+        // The list still answers after the dialog (on the folded iPhone Duo the next query timed out:
+        // this tells a stuck app from a slow search for the long dhikr below).
+        XCTAssertTrue(app.card("الحمد لله").waitForExistence(timeout: 10), "The list stopped answering")
+        screenshot(app, "A09b-after-delete-cancelled")
 
         app.scrollToCard(ayatAlKursi)
         screenshot(app, "A10-list-bottom-long-dhikr")
@@ -159,20 +163,20 @@ final class VisualTourTests: XCTestCase {
         screenshot(app, "A27-more-tab")
         app.element("more.settings").tap()
         screenshot(app, "A28-settings-top")
-        app.swipeUp()
+        app.swipeContentUp()
         screenshot(app, "A29-settings-middle")
-        app.swipeUp()
-        app.swipeUp()
+        app.swipeContentUp()
+        app.swipeContentUp()
         screenshot(app, "A30-settings-bottom")
 
         let vibration = app.element("settings.tapVibration")
-        for _ in 0..<4 where !(vibration.exists && vibration.isHittable) { app.swipeDown() }
+        for _ in 0..<4 where !(vibration.exists && vibration.isHittable) { app.swipeContentDown() }
         vibration.tap()
         screenshot(app, "A31-vibration-durations")
         app.goBack()
-        app.swipeDown()
-        app.swipeDown()
-        app.swipeDown()
+        app.swipeContentDown()
+        app.swipeContentDown()
+        app.swipeContentDown()
 
         app.element("settings.theme").tap()
         XCTAssertTrue(app.element("theme.theme3").waitForExistence(timeout: 5))
@@ -220,8 +224,8 @@ final class VisualTourTests: XCTestCase {
         app.tab("المزيد")   // still on Settings
         let themeRow = app.element("settings.theme")
         if !themeRow.waitForExistence(timeout: 3) || !themeRow.isHittable {
-            app.swipeDown()
-            app.swipeDown()
+            app.swipeContentDown()
+            app.swipeContentDown()
         }
         themeRow.tap()
         app.element("theme.theme2").tap()
@@ -318,7 +322,7 @@ final class VisualTourTests: XCTestCase {
         app.openSupport(moreLabel: "المزيد")
         _ = app.buttons["support.buyOnce"].waitForExistence(timeout: 15)
         screenshot(app, "A60-support-screen")
-        app.swipeUp()
+        app.swipeContentUp()
         screenshot(app, "A61-support-screen-bottom")
         app.goBack()
 

@@ -45,10 +45,13 @@ private struct ThemedNavigationBar: ViewModifier {
             .overlay(alignment: .top) {
                 if hasSideStrip && barShown {
                     // From the top of the screen down to the content: the bar's area, minus the strip.
+                    // The reader itself stays inside the safe area (a reader that ignores it measures
+                    // a zero inset); only the color reaches up into the bar's area.
                     GeometryReader { proxy in
-                        Color(argb: color).frame(height: proxy.safeAreaInsets.top)
+                        Color(argb: color)
+                            .frame(height: proxy.safeAreaInsets.top)
+                            .ignoresSafeArea(.container, edges: .top)
                     }
-                    .ignoresSafeArea(.container, edges: .top)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }

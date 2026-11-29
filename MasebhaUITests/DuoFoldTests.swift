@@ -1,8 +1,9 @@
 import XCTest
 
 /// iPhone Duo only: counting continues when the phone is unfolded or folded in the middle of a count
-/// (same dhikr, same numbers). Runs only in CI's Duo job, where scripts/ci/duo-screenshots.sh starts
-/// the fold bridge and passes its port; skipped everywhere else (normal iPhones included).
+/// (same dhikr, same numbers), and the counter's ▶ ☾ − ⋮ buttons stay reachable on both screens.
+/// Runs only in CI's Duo job, where scripts/ci/duo-screenshots.sh starts the fold bridge and passes
+/// its port; skipped everywhere else (normal iPhones included).
 final class DuoFoldTests: XCTestCase {
     private var port = ""
 
@@ -22,6 +23,7 @@ final class DuoFoldTests: XCTestCase {
         XCTAssertEqual(app.value("counter.current"), "5")
         let total = app.value("counter.total")
         attachScreen(largest: false, "F1-folded-counting")
+        var unreachable = unreachableButtons(app, "folded")
 
         setHinge("flat")
         XCTAssertTrue(app.element("counter.current").waitForExistence(timeout: 10), "The counter closed when unfolding")
@@ -30,11 +32,36 @@ final class DuoFoldTests: XCTestCase {
         app.count(2)
         XCTAssertEqual(app.value("counter.current"), "7")
         attachScreen(largest: true, "F2-unfolded-same-dhikr")
+        unreachable += unreachableButtons(app, "unfolded")
 
         setHinge("closed")
         XCTAssertTrue(app.element("counter.current").waitForExistence(timeout: 10), "The counter closed when folding")
         XCTAssertEqual(app.value("counter.current"), "7", "The count changed when folding")
         attachScreen(largest: false, "F3-folded-again")
+        unreachable += unreachableButtons(app, "folded again")
+
+        // The menu opens from the bar on the folded screen (what iOS shows is photographed).
+        let more = app.buttons["counter.more"].firstMatch
+        if more.exists && more.isHittable {
+            more.tap()
+            sleep(1)
+            attachScreen(largest: false, "F4-folded-again-menu")
+        }
+        XCTAssertTrue(unreachable.isEmpty, "Counter buttons not reachable: \(unreachable.joined(separator: ", "))")
+    }
+
+    /// The counter's bar buttons that cannot be tapped right now ("timer (unfolded)", …). Also saves
+    /// the screen's element tree (positions included), to see where iOS put the bar.
+    @MainActor
+    private func unreachableButtons(_ app: XCUIApplication, _ state: String) -> [String] {
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = "Elements (\(state))"
+        tree.lifetime = .keepAlways
+        add(tree)
+        return ["counter.timer", "counter.power", "counter.undo", "counter.more"].compactMap { id in
+            let button = app.buttons[id].firstMatch
+            return button.exists && button.isHittable ? nil : "\(id) (\(state))"
+        }
     }
 
     /// Folds or unfolds the simulator through CI's bridge (scripts/ci/duo-hinge-server.py).
