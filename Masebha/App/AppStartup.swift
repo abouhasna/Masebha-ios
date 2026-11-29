@@ -105,7 +105,7 @@ enum UITestHooks {
          "description": {"stringValue": "هنا يظهر نص الإعلان الذي تكتبه في Firebase، مع زر اختياري يفتح رابطًا."},
          "description_en": {"stringValue": "The announcement text you write in Firebase shows here, with an optional button that opens a link."},
          "buttonText": {"stringValue": "زر اختياري"}, "buttonText_en": {"stringValue": "Optional button"},
-         "buttonLink": {"stringValue": "https://tasbeeh-app.pages.dev/"}}}
+         "buttonLink": {"stringValue": "https://tanfaa.com/tasbeeh/"}}}
         """
 
     static let mediumLongDhikr = "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد، يحيي ويميت، وهو حي لا يموت، بيده الخير، وهو على كل شيء قدير"

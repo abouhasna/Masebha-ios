@@ -28,8 +28,9 @@ enum AppLinks {
     static let youtube = URL(string: "https://youtube.com/shorts/V6j_zEb3h5w?si=lzXx3qbB7xV1i3bw")!
     static let telegram = URL(string: "https://t.me/nafiapp")!
 
+    /// The app's pages on the website: tanfaa.com/tasbeeh/… in Arabic, tanfaa.com/en/tasbeeh/… in English.
     private static func website(_ page: String) -> URL {
         let language = Localizer.shared.language == .english ? "en/" : ""
-        return URL(string: "https://tasbeeh-app.pages.dev/\(language)\(page)")!
+        return URL(string: "https://tanfaa.com/\(language)tasbeeh/\(page)")!
     }
 }
