@@ -13,6 +13,7 @@ struct CounterView: View {
     @State private var showResetDialog = false
     @State private var powerMode = false
     @State private var showCoachMark = false
+    @State private var hasSideStrip = false
 
     var body: some View {
         Group {
@@ -74,10 +75,16 @@ struct CounterView: View {
                 }
             }
         }
+        // iPhone Duo's inner screen: a strip along the side (see `SideStripBar`). Never on a normal iPhone.
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.safeAreaInsets.leading > 0 || proxy.safeAreaInsets.trailing > 0
+        } action: { hasSideStrip = $0 }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            SideStripBar(hasSideStrip: hasSideStrip) {
                 actionPill(model, iconColor: iconColor)
+            } items: {
+                barItems(model, iconColor: iconColor)
             }
         }
         .toolbar(.hidden, for: .tabBar)
@@ -114,39 +121,64 @@ struct CounterView: View {
 
     private func actionPill(_ model: CounterModel, iconColor: ARGB) -> some View {
         let icon = Color(argb: iconColor)
-        let settings = environment.settings
         return ActionPill(color: icon) {
-            PillButton(symbol: model.isTimerRunning ? "pause.fill" : "play.fill", label: tr("counter.a11y.timer"),
-                       id: "counter.timer") { model.toggleTimer() }
-                .accessibilityValue(model.isTimerRunning ? "running" : "stopped")
+            timerButton(model)
             PillDivider(color: icon)
-            PillButton(symbol: "moon.fill", label: tr("counter.a11y.power"), id: "counter.power") { powerMode = true }
+            powerButton
             PillDivider(color: icon)
-            PillButton(symbol: "minus", label: tr("counter.a11y.undo"), id: "counter.undo") { model.undo() }
+            undoButton(model)
             PillDivider(color: icon)
-            Menu {
-                Button(tr("counter.menu.edit_timer"), systemImage: "timer") {
-                    model.stopTimer()
-                    showTimerSheet = true
-                }
-                Button(tr("counter.menu.reset"), systemImage: "arrow.counterclockwise") {
-                    showResetDialog = true
-                }
-                // On/off items: iOS shows a ✓ when on.
-                Toggle(isOn: Bindable(settings).vibrateOnTap) {
-                    Label(tr("counter.menu.vibration"), systemImage: "iphone.radiowaves.left.and.right")
-                }
-                Toggle(isOn: Bindable(settings).tapSound) {
-                    Label(tr("counter.menu.sound"), systemImage: "speaker.wave.2")
-                }
-                Toggle(isOn: Bindable(settings).showTodayCount) {
-                    Label(tr("counter.menu.today"), systemImage: "calendar")
-                }
-            } label: {
-                PillMoreLabel()
-            }
-            .accessibilityLabel(tr("counter.a11y.more"))
-            .accessibilityIdentifier("counter.more")
+            moreMenu(model)
         }
+    }
+
+    /// The same buttons as separate bar items, for a screen with a side strip (see `SideStripBar`).
+    @ViewBuilder
+    private func barItems(_ model: CounterModel, iconColor: ARGB) -> some View {
+        timerButton(model).foregroundStyle(Color(argb: iconColor))
+        powerButton.foregroundStyle(Color(argb: iconColor))
+        undoButton(model).foregroundStyle(Color(argb: iconColor))
+        moreMenu(model).foregroundStyle(Color(argb: iconColor))
+    }
+
+    private func timerButton(_ model: CounterModel) -> some View {
+        PillButton(symbol: model.isTimerRunning ? "pause.fill" : "play.fill", label: tr("counter.a11y.timer"),
+                   id: "counter.timer") { model.toggleTimer() }
+            .accessibilityValue(model.isTimerRunning ? "running" : "stopped")
+    }
+
+    private var powerButton: some View {
+        PillButton(symbol: "moon.fill", label: tr("counter.a11y.power"), id: "counter.power") { powerMode = true }
+    }
+
+    private func undoButton(_ model: CounterModel) -> some View {
+        PillButton(symbol: "minus", label: tr("counter.a11y.undo"), id: "counter.undo") { model.undo() }
+    }
+
+    private func moreMenu(_ model: CounterModel) -> some View {
+        let settings = environment.settings
+        return Menu {
+            Button(tr("counter.menu.edit_timer"), systemImage: "timer") {
+                model.stopTimer()
+                showTimerSheet = true
+            }
+            Button(tr("counter.menu.reset"), systemImage: "arrow.counterclockwise") {
+                showResetDialog = true
+            }
+            // On/off items: iOS shows a ✓ when on.
+            Toggle(isOn: Bindable(settings).vibrateOnTap) {
+                Label(tr("counter.menu.vibration"), systemImage: "iphone.radiowaves.left.and.right")
+            }
+            Toggle(isOn: Bindable(settings).tapSound) {
+                Label(tr("counter.menu.sound"), systemImage: "speaker.wave.2")
+            }
+            Toggle(isOn: Bindable(settings).showTodayCount) {
+                Label(tr("counter.menu.today"), systemImage: "calendar")
+            }
+        } label: {
+            PillMoreLabel()
+        }
+        .accessibilityLabel(tr("counter.a11y.more"))
+        .accessibilityIdentifier("counter.more")
     }
 }

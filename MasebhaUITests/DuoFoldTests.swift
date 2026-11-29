@@ -58,9 +58,13 @@ final class DuoFoldTests: XCTestCase {
         tree.name = "Elements (\(state))"
         tree.lifetime = .keepAlways
         add(tree)
+        // A button partly off the screen makes isHittable fail the whole test, so the frame is checked
+        // first: the button must lie entirely on the screen.
+        let screen = app.windows.firstMatch.frame
         return ["counter.timer", "counter.power", "counter.undo", "counter.more"].compactMap { id in
             let button = app.buttons[id].firstMatch
-            return button.exists && button.isHittable ? nil : "\(id) (\(state))"
+            let reachable = button.exists && !button.frame.isEmpty && screen.contains(button.frame) && button.isHittable
+            return reachable ? nil : "\(id) (\(state))"
         }
     }
 

@@ -193,8 +193,16 @@ final class VisualTourTests: XCTestCase {
         app.goBack()
 
         app.element("settings.colors").tap()
-        XCTAssertTrue(app.element("colors.save").waitForExistence(timeout: 5))
+        // On iPhone Duo's wide inner screen the preview is bigger and Save starts below the fold.
+        let save = app.element("colors.save")
+        var swipes = 0
+        while !save.waitForExistence(timeout: 5) && swipes < 3 {
+            app.swipeContentUp()
+            swipes += 1
+        }
+        XCTAssertTrue(save.exists)
         screenshot(app, "A35-colors-main")
+        for _ in 0..<swipes { app.swipeContentDown() }
         app.buttons["التسبيح"].firstMatch.tap()
         screenshot(app, "A36-colors-counter")
         app.goBack()

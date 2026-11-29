@@ -16,6 +16,7 @@ struct WirdSessionView: View {
     @State private var showTimerSheet = false
     @State private var showResetDialog = false
     @State private var powerMode = false
+    @State private var hasSideStrip = false
 
     private static let headerTopPadding: CGFloat = 14
     private static let doneGreen: ARGB = 0xFF1E_8E3E
@@ -92,10 +93,16 @@ struct WirdSessionView: View {
                 completedMessage()
             }
         }
+        // iPhone Duo's inner screen: a strip along the side (see `SideStripBar`). Never on a normal iPhone.
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.safeAreaInsets.leading > 0 || proxy.safeAreaInsets.trailing > 0
+        } action: { hasSideStrip = $0 }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            SideStripBar(hasSideStrip: hasSideStrip) {
                 actionPill(model, iconColor: iconColor)
+            } items: {
+                barItems(model, iconColor: iconColor)
             }
         }
         .toolbar(.hidden, for: .tabBar)
@@ -190,37 +197,62 @@ struct WirdSessionView: View {
 
     private func actionPill(_ model: WirdSessionModel, iconColor: ARGB) -> some View {
         let icon = Color(argb: iconColor)
-        let settings = environment.settings
         return ActionPill(color: icon) {
-            PillButton(symbol: model.isTimerRunning ? "pause.fill" : "play.fill", label: tr("counter.a11y.timer"),
-                       id: "counter.timer") { model.toggleTimer() }
-                .accessibilityValue(model.isTimerRunning ? "running" : "stopped")
+            timerButton(model)
             PillDivider(color: icon)
-            PillButton(symbol: "moon.fill", label: tr("counter.a11y.power"), id: "counter.power") { powerMode = true }
+            powerButton
             PillDivider(color: icon)
-            PillButton(symbol: "forward.end.fill", label: tr("wird.skip"), id: "wird.skip",
-                       mirrorsInRightToLeft: true) { model.skip() }
+            skipButton(model)
             PillDivider(color: icon)
-            Menu {
-                Button(tr("counter.menu.edit_timer"), systemImage: "timer") {
-                    model.stopTimer()
-                    showTimerSheet = true
-                }
-                Button(tr("wird.menu.reset"), systemImage: "arrow.counterclockwise") {
-                    showResetDialog = true
-                }
-                Toggle(isOn: Bindable(settings).vibrateOnTap) {
-                    Label(tr("counter.menu.vibration"), systemImage: "iphone.radiowaves.left.and.right")
-                }
-                Toggle(isOn: Bindable(settings).tapSound) {
-                    Label(tr("counter.menu.sound"), systemImage: "speaker.wave.2")
-                }
-            } label: {
-                PillMoreLabel()
-            }
-            .accessibilityLabel(tr("counter.a11y.more"))
-            .accessibilityIdentifier("counter.more")
+            moreMenu(model)
         }
+    }
+
+    /// The same buttons as separate bar items, for a screen with a side strip (see `SideStripBar`).
+    @ViewBuilder
+    private func barItems(_ model: WirdSessionModel, iconColor: ARGB) -> some View {
+        timerButton(model).foregroundStyle(Color(argb: iconColor))
+        powerButton.foregroundStyle(Color(argb: iconColor))
+        skipButton(model).foregroundStyle(Color(argb: iconColor))
+        moreMenu(model).foregroundStyle(Color(argb: iconColor))
+    }
+
+    private func timerButton(_ model: WirdSessionModel) -> some View {
+        PillButton(symbol: model.isTimerRunning ? "pause.fill" : "play.fill", label: tr("counter.a11y.timer"),
+                   id: "counter.timer") { model.toggleTimer() }
+            .accessibilityValue(model.isTimerRunning ? "running" : "stopped")
+    }
+
+    private var powerButton: some View {
+        PillButton(symbol: "moon.fill", label: tr("counter.a11y.power"), id: "counter.power") { powerMode = true }
+    }
+
+    private func skipButton(_ model: WirdSessionModel) -> some View {
+        PillButton(symbol: "forward.end.fill", label: tr("wird.skip"), id: "wird.skip",
+                   mirrorsInRightToLeft: true) { model.skip() }
+    }
+
+    private func moreMenu(_ model: WirdSessionModel) -> some View {
+        let settings = environment.settings
+        return Menu {
+            Button(tr("counter.menu.edit_timer"), systemImage: "timer") {
+                model.stopTimer()
+                showTimerSheet = true
+            }
+            Button(tr("wird.menu.reset"), systemImage: "arrow.counterclockwise") {
+                showResetDialog = true
+            }
+            Toggle(isOn: Bindable(settings).vibrateOnTap) {
+                Label(tr("counter.menu.vibration"), systemImage: "iphone.radiowaves.left.and.right")
+            }
+            Toggle(isOn: Bindable(settings).tapSound) {
+                Label(tr("counter.menu.sound"), systemImage: "speaker.wave.2")
+            }
+        } label: {
+            PillMoreLabel()
+        }
+        .accessibilityLabel(tr("counter.a11y.more"))
+        .accessibilityIdentifier("counter.more")
     }
 
     private func askBinding(_ model: WirdSessionModel) -> Binding<Bool> {

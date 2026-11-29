@@ -45,6 +45,18 @@ xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=${udid
 
 mkdir -p build/walkthrough-raw
 xcrun xcresulttool export attachments --path build/Walkthrough.xcresult --output-path build/walkthrough-raw || true
+# On failure, Xcode's reason and the text it saved (element descriptions, app hang report) go next to
+# the video, in walkthrough.failure.txt (uploaded with it).
+if [[ $status -ne 0 ]]; then
+  {
+    xcrun xcresulttool get test-results summary --path build/Walkthrough.xcresult --compact || true
+    for f in build/walkthrough-raw/*.txt; do
+      [[ -f "$f" ]] || continue
+      echo; echo "=== ${f##*/}"; head -c 40000 "$f"
+    done
+    [[ -f build/walkthrough-raw/manifest.json ]] && { echo; echo "=== manifest.json"; cat build/walkthrough-raw/manifest.json; }
+  } > build/walkthrough.failure.txt 2>&1 || true
+fi
 video=$(find build/walkthrough-raw -type f \( -name '*.mp4' -o -name '*.mov' \) -exec ls -S {} + 2>/dev/null | head -1 || true)
 if [[ -n "${video}" ]]; then
   cp "${video}" "build/walkthrough.${video##*.}"

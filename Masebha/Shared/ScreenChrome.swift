@@ -1,5 +1,27 @@
 import SwiftUI
 
+/// The bar buttons of the counter and wird screens: normally one pill in the top bar.
+///
+/// iPhone Duo's inner screen has a strip along its side (the clock, the back button), and after the
+/// phone is folded or unfolded iOS can move the bar's items into that narrow strip and stack them
+/// itself. A pill there was measured as a column but drawn as a row: only ⋮ showed, ▶ ☾ − were off
+/// the screen. So a screen with a side strip shows the same buttons as separate items, which iOS lays
+/// out. A normal iPhone (portrait only) never has a side strip and always shows the pill.
+struct SideStripBar<Pill: View, Items: View>: ToolbarContent {
+    let hasSideStrip: Bool
+    @ViewBuilder let pill: () -> Pill
+    @ViewBuilder let items: () -> Items
+
+    var body: some ToolbarContent {
+        if hasSideStrip {
+            ToolbarItemGroup(placement: .topBarTrailing) { items() }
+        }
+        if !hasSideStrip {
+            ToolbarItem(placement: .topBarTrailing) { pill() }
+        }
+    }
+}
+
 /// The toolbar group of icon buttons on the counter and wird screens (▶ ☾ … ⋮).
 struct ActionPill<Content: View>: View {
     let color: Color
@@ -11,12 +33,7 @@ struct ActionPill<Content: View>: View {
     }
 
     var body: some View {
-        // A row in the usual top bar. On iPhone Duo the bar can be a narrow vertical strip where the
-        // row does not fit (the timer button went off screen), so the buttons stack there instead.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 0) { content }
-            VStack(spacing: 0) { content }
-        }
+        HStack(spacing: 0) { content }
         .foregroundStyle(color)
         .padding(.horizontal, 4)
         .background { background }
