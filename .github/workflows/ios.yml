@@ -20,6 +20,10 @@ on:
         description: "iPhone Duo screenshots (the screenshot tour on the Duo simulator)"
         type: boolean
         default: false
+      store_screenshots:
+        description: "App Store screenshots (Arabic and English, 6.9-inch iPhone)"
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -128,5 +132,29 @@ jobs:
           path: |
             build/duo-results/*/summary.json
             build/duo-results/*/screenshots
+          if-no-files-found: warn
+          retention-days: 14
+
+      # App Store screenshots (on demand): StoreScreenshotsTests in Arabic and English on the
+      # 6.9-inch iPhone (1320 × 2868, the size App Store Connect asks for), status bar at 9:41.
+      - name: Pick the 6.9-inch iPhone simulator
+        id: store
+        if: ${{ !cancelled() && inputs.store_screenshots }}
+        run: |
+          udid="$(bash scripts/ci/pick-simulator.sh 'Pro Max')"
+          echo "udid=${udid}" >> "$GITHUB_OUTPUT"
+
+      - name: App Store screenshots
+        if: ${{ !cancelled() && inputs.store_screenshots && steps.store.outputs.udid != '' }}
+        run: bash scripts/ci/store-screenshots.sh "${{ steps.store.outputs.udid }}"
+
+      - name: Upload App Store screenshots
+        if: ${{ !cancelled() && inputs.store_screenshots }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: store-screenshots
+          path: |
+            build/store-results/summary.json
+            build/store-results/screenshots
           if-no-files-found: warn
           retention-days: 14

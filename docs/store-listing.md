@@ -1,0 +1,132 @@
+# App Store listing (iPhone)
+
+What is pasted into App Store Connect, per language. Keep it true to the iPhone app (no floating
+counter, no in-app suggestion form) and update it when a feature changes.
+
+- Name: Arabic «تسبيح - مسبحة الكترونية أذكار», English «Tasbeeh Counter - Zikr»
+- Support URL: https://tanfaa.com/tasbeeh/ (English: https://tanfaa.com/en/tasbeeh/)
+- Privacy Policy URL (App Privacy): https://tanfaa.com/tasbeeh/privacy/ (English: https://tanfaa.com/en/tasbeeh/privacy/)
+
+## Arabic
+
+**Subtitle** (30 max)
+
+```
+عداد ذكر بلمسة وتذكير يومي
+```
+
+**Promotional Text** (170 max)
+
+```
+مجاني وبدون إعلانات. اضغط في أي مكان على الشاشة لتسبّح، مع التسبيح التلقائي ووضع توفير الطاقة وتذكير يومي بالذكر.
+```
+
+**Keywords** (100 max)
+
+```
+سبحة,سبحه,مسبحه,اذكار,ورد,أوراد,استغفار,تكبير,تهليل,تحميد,صلاة على النبي,سبحان الله,اسلامي,حسنات
+```
+
+**Description** (4000 max)
+
+```
+تطبيق المسبحة الإلكترونية 📿
+
+مسبحة مجانية وبدون إعلانات، بتصميم هادئ وبسيط لا يشتّت انتباهك عن الذكر، وكل تفصيل فيها قابل للتخصيص.
+
+اضغط على أي مكان في الشاشة لتسبّح، والتطبيق يحسب لك عدد الدورات والمجموع الكلي لكل ذكر، وعدد اليوم وعدد الجلسة.
+
+✨ المميزات الأساسية:
+- إضافة أذكارك الخاصة، وتحديد عدد الدورة لكل ذكر (33 أو 100 أو أي عدد).
+- تعديل الأذكار وترتيبها، وتعديل المجموع الكلي متى شئت.
+- تنبيه بالاهتزاز أو بصوت خاص عند اكتمال كل دورة.
+- الانتقال إلى الذكر التالي تلقائيًا عند اكتمال الدورة (اختياري).
+- زر التراجع إذا ضغطت بالخطأ.
+- التسبيح التلقائي: التطبيق يعدّ عنك بالسرعة التي تختارها، دون الضغط المتكرر. اضغط الزر 4 مرات بسرعة تسبيحك، وهو يحسب الوقت المناسب.
+- وضع توفير الطاقة مع شاشة سوداء.
+- تذكير يومي بالذكر في الوقت الذي تختاره، وبالعنوان الذي تكتبه.
+- الأذكار الطويلة مثل آية الكرسي تظهر كاملة بحجم خط مناسب.
+- ثيمات وألوان، ويمكنك اختيار كل لون بنفسك من الإعدادات المتقدمة.
+- التحكم بحجم الخط ومدة الاهتزاز، وإعدادات أخرى كثيرة.
+- التاريخ الهجري، مع إمكانية تعديله يومًا أو يومين حسب بلدك.
+- باللغتين العربية والإنجليزية.
+
+🔒 بياناتك لك:
+كل أذكارك وإعداداتك محفوظة على جهازك فقط، بلا حساب ولا تتبع. ويمكنك تصدير بياناتك إلى ملف واستعادتها متى شئت.
+
+💛 كن داعمًا (اختياري):
+التطبيق مجاني وسيبقى كذلك إن شاء الله. دعمك يعيننا على تطويره وإبقائه بلا إعلانات للجميع، وشكرًا لك ستحصل على:
+- الورد اليومي: أنشئ أورادك، مثل أذكار الصباح والمساء، وتابع تقدمك كل يوم.
+- ثيمات حصرية مميزة.
+- خطوط مخصصة وجميلة.
+الدعم الشهري يتجدد تلقائيًا، ويمكنك إلغاؤه في أي وقت من إعدادات حساب Apple.
+
+💡 التطبيق يُبنى بأفكاركم: اكتب اقتراحك وصوّت لأفكار الآخرين على موقعنا.
+
+جرّب التطبيق الآن وشارك الأجر مع الآخرين 🤍
+
+سياسة الخصوصية: https://tanfaa.com/tasbeeh/privacy/
+شروط الاستخدام: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+```
+
+## English (U.S.)
+
+**Subtitle** (30 max)
+
+```
+One-tap dhikr, daily reminder
+```
+
+**Promotional Text** (170 max)
+
+```
+Free and ad-free. Tap anywhere on the screen to count, with Auto-Count, a power-saving black screen and a daily dhikr reminder.
+```
+
+**Keywords** (100 max)
+
+```
+tasbih,tasbeh,misbaha,masbaha,azkar,adhkar,thikr,wird,istighfar,salawat,islam,muslim,prayer,beads
+```
+
+**Description** (4000 max)
+
+```
+Tasbeeh: a digital tasbih 📿
+
+A free tasbeeh counter with no ads, and a calm, simple design that keeps you with your dhikr. Every detail can be customized.
+
+Tap anywhere on the screen to count. The app keeps track of the loops and the total of each dhikr, plus today's count and this session's count.
+
+✨ Key Features:
+- Add your own adhkar, with the number of beads per loop for each one (33, 100 or any number).
+- Edit and arrange your adhkar, and change a dhikr's total whenever you want.
+- A vibration or a special sound when each loop completes.
+- Go to the next dhikr automatically when a loop completes (optional).
+- An undo button for a tap by mistake.
+- Auto-Count: the app counts for you at the speed you choose, without constant tapping. Tap the button 4 times at your dhikr pace and it works out the timing.
+- Power-saving mode with a black screen.
+- A daily dhikr reminder at the time you choose, with your own title.
+- Long adhkar like Ayat al-Kursi show in full, at a readable size.
+- Themes and colors, and you can pick every color yourself in Advanced settings.
+- Text size, vibration length and many more settings.
+- The Hijri date, adjustable by a day or two for your country.
+- Arabic and English.
+
+🔒 Your data stays yours:
+Your adhkar and settings are stored only on your phone. No account, no tracking. You can export your data to a file and import it again whenever you want.
+
+💛 Become a supporter (optional):
+The app is free and will stay free, in sha Allah. Your support helps us keep improving it and keep it ad-free for everyone. As a thank you, you get:
+- Daily Wird: build your routines, like the morning and evening adhkar, and track your progress every day.
+- Exclusive themes.
+- Beautiful custom fonts.
+Monthly support renews automatically, and you can cancel it anytime in your Apple Account settings.
+
+💡 The app is built with your ideas: write a suggestion and vote on others' ideas on our website.
+
+Try the app now and share the reward with others 🤍
+
+Privacy Policy: https://tanfaa.com/en/tasbeeh/privacy/
+Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+```
