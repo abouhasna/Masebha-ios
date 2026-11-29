@@ -109,7 +109,7 @@ jobs:
           udid="$(bash scripts/ci/pick-simulator.sh 'iPhone Duo')"
           echo "udid=${udid}" >> "$GITHUB_OUTPUT"
 
-      - name: Screenshot tour on iPhone Duo (folded, unfolded, unfolded sideways)
+      - name: iPhone Duo (tour folded and unfolded, folding while counting)
         if: ${{ !cancelled() && inputs.duo_screenshots && steps.duo.outputs.udid != '' }}
         run: bash scripts/ci/duo-screenshots.sh "${{ steps.duo.outputs.udid }}"
 
@@ -118,7 +118,7 @@ jobs:
         run: |
           bash scripts/ci/export-test-results.sh build/DuoFolded.xcresult build/duo-results/folded
           bash scripts/ci/export-test-results.sh build/DuoUnfolded.xcresult build/duo-results/unfolded
-          bash scripts/ci/export-test-results.sh build/DuoUnfoldedLandscape.xcresult build/duo-results/unfolded-sideways
+          bash scripts/ci/export-test-results.sh build/DuoFold.xcresult build/duo-results/fold-while-counting
 
       - name: Upload iPhone Duo screenshots
         if: ${{ !cancelled() && inputs.duo_screenshots }}

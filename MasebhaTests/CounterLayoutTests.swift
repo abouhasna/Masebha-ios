@@ -141,3 +141,61 @@ struct CounterLayoutTests {
         #expect(layout(width: narrow) { _ in 40 }.ringDiameter == narrow - 72)
     }
 }
+
+/// iPhone Duo unfolded (a wide, short screen): the text and numbers beside a big ring.
+/// Never used on a normal iPhone (always tall); the rules above stay the iPhone's.
+struct WideCounterLayoutTests {
+    // The counter area on the Duo's inner screen: about 890 x 530 pt between the bars.
+    private let width: CGFloat = 890
+    private let height: CGFloat = 530
+    private let stats: CGFloat = 70
+    private var pad: CGFloat { CounterLayout.widePadding }
+
+    private func layout(width: CGFloat? = nil, height: CGFloat? = nil, from size: CGFloat = 30,
+                        textHeight: @escaping (CGFloat) -> CGFloat) -> CounterLayout.WideResult {
+        CounterLayout.wideLayout(width: width ?? self.width, height: height ?? self.height, statsHeight: stats,
+                                 sizes: CounterLayout.candidateSizes(from: size)) { size, _ in textHeight(size) }
+    }
+
+    @Test func ringIsAsBigAsTheHeightAllows() {
+        let result = layout { _ in 40 }
+        #expect(result.ringDiameter == height - 2 * pad)                  // 482, far above the iPhone's 340
+        #expect(result.textWidth == width - result.ringDiameter - 3 * pad)
+        #expect(result.textWidth > 300)                                    // a real column for the text
+    }
+
+    @Test func ringNeverTakesMoreThanItsShareOfTheWidth() {
+        let result = layout(width: 700, height: 900) { _ in 40 }
+        #expect(result.ringDiameter == 700 * CounterLayout.wideRingShare)
+    }
+
+    @Test func shortTextKeepsTheUserSize() {
+        let result = layout { _ in 40 }
+        #expect(result.fontSize == 30)
+        #expect(result.textHeight == 40)
+    }
+
+    @Test func longerTextGetsOnePointSmallerAtATimeUntilItFits() {
+        let window = height - 2 * pad - stats                                // 412
+        let result = layout { size in size >= 26 ? window + 1 : window }
+        #expect(result.fontSize == 25)
+        #expect(result.textHeight == window)
+    }
+
+    @Test func veryLongTextScrollsAtTheSmallSize() {
+        let result = layout { _ in 5_000 }
+        #expect(result.fontSize == CounterLayout.smallTextSize)
+        #expect(result.textHeight == height - 2 * pad - stats)              // the whole window, scrolling
+    }
+
+    @Test func numbersGrowWithTheRingOnly() {
+        #expect(CounterLayout.numberScale(ringDiameter: 240) == 1)          // iPhone sizes: unchanged
+        #expect(CounterLayout.numberScale(ringDiameter: CounterLayout.ringMaximum) == 1)
+        #expect(CounterLayout.numberScale(ringDiameter: 2 * CounterLayout.ringMaximum) == 2)
+    }
+
+    @Test func nothingIsNegativeOnATinyArea() {
+        let result = layout(width: 10, height: 10) { _ in 40 }
+        #expect(result.ringDiameter >= 0 && result.textWidth >= 0 && result.textHeight >= 0)
+    }
+}

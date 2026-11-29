@@ -76,4 +76,43 @@ nonisolated enum CounterLayout {
         // Very short screen: one line of text stays visible, the ring gives way.
         return Result(textHeight: oneLine, ringDiameter: max(0, min(ringMax, room - oneLine)), fontSize: smallestSize)
     }
+
+    // MARK: Wide screen (iPhone Duo unfolded). Never used on a normal iPhone, which is always tall.
+
+    /// The text and the statistics on the reading side, the ring on the other side.
+    struct WideResult: Equatable {
+        let ringDiameter: CGFloat
+        /// Width of the text column.
+        let textWidth: CGFloat
+        /// Height of the text window (the text scrolls inside it if it is taller).
+        let textHeight: CGFloat
+        let fontSize: CGFloat
+    }
+
+    static let widePadding: CGFloat = 24
+    /// The ring never takes more than this share of the width, so the text keeps a real column.
+    static let wideRingShare: CGFloat = 0.55
+
+    /// The ring is as big as the height allows (at most `wideRingShare` of the width). The text gets
+    /// the rest of the width, at the largest size whose whole text fits above the statistics; if
+    /// none fits, the smallest size, scrolling. `measure` gives the text's height at a size and width.
+    static func wideLayout(width: CGFloat, height: CGFloat, statsHeight: CGFloat, sizes: [CGFloat],
+                           measure: (_ fontSize: CGFloat, _ width: CGFloat) -> CGFloat) -> WideResult {
+        let ring = max(0, min(height - 2 * widePadding, width * wideRingShare))
+        let textWidth = max(0, width - ring - 3 * widePadding)
+        let window = max(0, height - 2 * widePadding - statsHeight)
+        for size in sizes {
+            let textHeight = measure(size, textWidth)
+            if textHeight <= window {
+                return WideResult(ringDiameter: ring, textWidth: textWidth, textHeight: textHeight, fontSize: size)
+            }
+        }
+        return WideResult(ringDiameter: ring, textWidth: textWidth, textHeight: window,
+                          fontSize: sizes.last ?? smallTextSize)
+    }
+
+    /// How much bigger the numbers inside a ring of `diameter` are drawn (1 up to the usual largest ring).
+    static func numberScale(ringDiameter diameter: CGFloat) -> CGFloat {
+        max(1, diameter / ringMaximum)
+    }
 }

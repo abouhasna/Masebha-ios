@@ -22,9 +22,39 @@ struct ThemedBackground: View {
 
 extension View {
     /// Colors the navigation bar (and the status bar text) like the Android toolbar.
-    func themedNavigationBar(_ color: ARGB) -> some View {
-        toolbarBackground(Color(argb: color), for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+    /// `barShown`: false while the screen hides its bar (power mode).
+    func themedNavigationBar(_ color: ARGB, barShown: Bool = true) -> some View {
+        modifier(ThemedNavigationBar(color: color, barShown: barShown))
+    }
+}
+
+/// On iPhone Duo, iOS puts the clock in a strip along the side of the screen and draws a dark shape
+/// behind it; a colored bar running into that strip looked blurred there (owner's review). When the
+/// screen has such a side strip, the app paints the bar's color itself, stopping where the strip
+/// starts. A normal iPhone in portrait has no side strip: its bar is exactly as before.
+private struct ThemedNavigationBar: ViewModifier {
+    let color: ARGB
+    let barShown: Bool
+    @State private var hasSideStrip = false
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: Bool.self) { proxy in
+                proxy.safeAreaInsets.leading > 0 || proxy.safeAreaInsets.trailing > 0
+            } action: { hasSideStrip = $0 }
+            .overlay(alignment: .top) {
+                if hasSideStrip && barShown {
+                    // From the top of the screen down to the content: the bar's area, minus the strip.
+                    GeometryReader { proxy in
+                        Color(argb: color).frame(height: proxy.safeAreaInsets.top)
+                    }
+                    .ignoresSafeArea(.container, edges: .top)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+            }
+            .toolbarBackground(Color(argb: color), for: .navigationBar)
+            .toolbarBackground(hasSideStrip ? .hidden : .visible, for: .navigationBar)
             .toolbarColorScheme(ColorMath.isLight(color) ? .light : .dark, for: .navigationBar)
     }
 }

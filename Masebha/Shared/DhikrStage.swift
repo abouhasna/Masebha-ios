@@ -16,6 +16,7 @@ struct DhikrStage<Stats: View, Ring: View>: View {
     let stats: Stats
     let ring: Ring
     @Environment(\.appFontFamily) private var family
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     init(text: String, fontSize: CGFloat, textColor: ARGB, statsHeight: CGFloat,
          @ViewBuilder stats: () -> Stats, @ViewBuilder ring: () -> Ring) {
@@ -29,6 +30,11 @@ struct DhikrStage<Stats: View, Ring: View>: View {
 
     var body: some View {
         GeometryReader { geometry in
+            // iPhone Duo unfolded: a wide screen ("regular" width) that is wider than tall. A normal
+            // iPhone (portrait only, "compact" width) always takes the usual layout below.
+            if sizeClass == .regular && geometry.size.width > geometry.size.height {
+                wide(geometry.size)
+            } else {
             let textWidth = geometry.size.width - 32
             let layout = CounterLayout.layout(
                 availableHeight: geometry.size.height, width: geometry.size.width, statsHeight: statsHeight,
@@ -60,7 +66,42 @@ struct DhikrStage<Stats: View, Ring: View>: View {
                     .frame(width: layout.ringDiameter, height: layout.ringDiameter)
                 Spacer(minLength: CounterLayout.ringVerticalPadding)
             }
+            }
         }
+    }
+
+    /// iPhone Duo unfolded: the text and the statistics on the reading side (the right in Arabic), a big
+    /// ring on the other. The whole area still counts taps (the screen around it handles them).
+    private func wide(_ size: CGSize) -> some View {
+        let layout = CounterLayout.wideLayout(
+            width: size.width, height: size.height, statsHeight: statsHeight,
+            sizes: CounterLayout.candidateSizes(from: fontSize)) { fontSize, width in
+                TextMeasure.height(text, font: uiFont(fontSize), width: width) + 4
+            }
+        return HStack(spacing: CounterLayout.widePadding) {
+            VStack(spacing: 0) {
+                ScrollView(.vertical) {
+                    Text(text)
+                        .font(.custom(family.postScriptName(.light), fixedSize: layout.fontSize))
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .foregroundStyle(Color(argb: textColor))
+                        .accessibilityIdentifier("counter.dhikrText")
+                }
+                .frame(height: layout.textHeight)
+                .scrollBounceBehavior(.basedOnSize)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("counter.textWindow")
+                stats
+                    .frame(height: statsHeight, alignment: .top)
+            }
+            .frame(width: layout.textWidth)
+            ring
+                .frame(width: layout.ringDiameter, height: layout.ringDiameter)
+                .environment(\.ringNumberScale, CounterLayout.numberScale(ringDiameter: layout.ringDiameter))
+        }
+        .padding(CounterLayout.widePadding)
+        .frame(width: size.width, height: size.height)
     }
 
     private func uiFont(_ size: CGFloat) -> UIFont {
@@ -77,6 +118,8 @@ struct ProgressRing: View {
     let palette: ThemePalette
     let numberSize: CGFloat
     @Environment(\.appFontFamily) private var family
+    /// 1 everywhere, except the big ring of a wide screen (iPhone Duo unfolded).
+    @Environment(\.ringNumberScale) private var numberScale
 
     private static let lineWidth: CGFloat = 8
 
@@ -96,13 +139,13 @@ struct ProgressRing: View {
                 .padding(Self.lineWidth / 2 - 0.5)
             VStack(spacing: 0) {
                 Text(number)
-                    .font(.custom(family.postScriptName(.extraLight), fixedSize: numberSize))
+                    .font(.custom(family.postScriptName(.extraLight), fixedSize: numberSize * numberScale))
                     .lineLimit(1)
                     .minimumScaleFactor(0.3)
                     .accessibilityIdentifier("counter.current")
                 if let detail {
                     Text(detail)
-                        .font(.custom(family.postScriptName(.regular), fixedSize: max(14, numberSize / 3.2)))
+                        .font(.custom(family.postScriptName(.regular), fixedSize: max(14, numberSize / 3.2) * numberScale))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .opacity(0.8)
@@ -141,5 +184,18 @@ enum TextMeasure {
         let height = ceil(rect.height)
         cache[key] = height
         return height
+    }
+}
+
+/// How much bigger the numbers inside a ProgressRing are drawn: 1 everywhere, except the big ring of a
+/// wide screen (iPhone Duo unfolded, see `DhikrStage.wide`).
+nonisolated private struct RingNumberScaleKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 1
+}
+
+extension EnvironmentValues {
+    nonisolated var ringNumberScale: CGFloat {
+        get { self[RingNumberScaleKey.self] }
+        set { self[RingNumberScaleKey.self] = newValue }
     }
 }

@@ -36,3 +36,6 @@ latest-screenshots/
 
 # App Store screenshots kept for later (iPhone Duo set, 1398 x 2034), too big for git
 app-store-screenshots/
+
+# Built on CI from scripts/ci/duo-hinge.m
+scripts/ci/duo-hinge

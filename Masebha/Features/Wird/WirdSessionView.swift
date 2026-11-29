@@ -101,7 +101,7 @@ struct WirdSessionView: View {
         .toolbar(.hidden, for: .tabBar)
         .toolbar(powerMode ? .hidden : .visible, for: .navigationBar)
         .statusBarHidden(powerMode)
-        .themedNavigationBar(toolbarColor)
+        .themedNavigationBar(toolbarColor, barShown: !powerMode)
         .tint(Color(argb: iconColor))
         .sheet(isPresented: $showTimerSheet) {
             TimerSheet(initialDelayMs: model.currentDelayMs) { delay in

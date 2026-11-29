@@ -78,7 +78,8 @@ Pure logic                    counter math, wird day rules, backup codec; no UI,
 - **Digits** are ASCII everywhere, except the Hijri date in Arabic, which uses Arabic-Indic digits (as on Android).
 - **Display scope:** light mode forced, portrait only, iPhone only, iOS 17+.
   - iPhone Duo: its inner screen ignores "portrait only" for apps built with Xcode 27.1+. Owner's decision (2026-11-29, replaces "it only has to work"): a great foldable experience, shipped before launch, and **nothing changes for normal iPhones**.
-    - The wide layouts (two columns: list + counter / wird session) run only when `horizontalSizeClass == .regular` (the Duo's inner screen; a normal iPhone in portrait is always compact). Put them in new files; the iPhone code path stays as is.
+    - Same screens as the iPhone, using the full space (owner, 2026-11-29: no two columns, they shrink the tap area; no extra buttons). On the inner screen the counter and wird session get a bigger ring and numbers. Wide-only sizes apply only when `horizontalSizeClass == .regular` (the Duo's inner screen; a normal iPhone in portrait is always compact); the iPhone values stay exactly as they are.
+    - Folding or unfolding mid-count must keep the open dhikr and the visit's numbers.
     - Never use screen sizes, orientation or device type for layout (Apple's Duo rule).
     - Proof for normal iPhones after every Duo change: all iPhone UI tests green and the iPhone screenshots unchanged.
 - **Never commit secrets**, even though the repo is private now. That means certificates, provisioning profiles, `.p8` keys, and `.env` files.

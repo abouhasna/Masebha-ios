@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the tests on the given simulator: "unit" (the default), "all" (unit and UI tests), or
-# "tour" (only the screenshot tour, VisualTourTests). Results go to the given result bundle
+# "tour" (only the screenshot tour, VisualTourTests) or "duofold" (DuoFoldTests, iPhone Duo only). Results go to the given result bundle
 # (default build/TestResults.xcresult).
 #
 # The app is signed ad hoc ("-", no certificate needed in the Simulator): StoreKit testing must
@@ -14,6 +14,7 @@ result="${3:-build/TestResults.xcresult}"
 case "${mode}" in
   all)  filter=(-skip-testing:MasebhaUITests/WalkthroughVideoTests) ;;
   tour) filter=(-only-testing:MasebhaUITests/VisualTourTests) ;;
+  duofold) filter=(-only-testing:MasebhaUITests/DuoFoldTests) ;;
   *)    filter=(-only-testing:MasebhaTests) ;;
 esac
 mkdir -p build

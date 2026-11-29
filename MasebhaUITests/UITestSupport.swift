@@ -123,7 +123,7 @@ extension XCUIApplication {
         _ = target.waitForExistence(timeout: 5)
         var swipes = 0
         while !isClear(target) && swipes < maxSwipes {
-            swipeUp()
+            swipeContentUp()
             swipes += 1
         }
         return target
@@ -133,6 +133,18 @@ extension XCUIApplication {
         guard element.exists, element.isHittable else { return false }
         let bar = tabBars.firstMatch
         return !bar.exists || element.frame.maxY <= bar.frame.minY
+    }
+
+    /// One swipe up on the screen's content. iPhone Duo unfolded (CI sets DUO_DISPLAY=inner): a swipe on
+    /// the whole app lands on the outer screen, which is off, so the list or scroll view is swiped.
+    /// Everywhere else: the usual whole-app swipe.
+    func swipeContentUp() {
+        guard ProcessInfo.processInfo.environment["DUO_DISPLAY"] == "inner" else {
+            swipeUp()
+            return
+        }
+        let list = collectionViews.firstMatch.exists ? collectionViews.firstMatch : scrollViews.firstMatch
+        if list.exists { list.swipeUp() } else { swipeUp() }
     }
 
     /// Whether a card with this name exists anywhere in the list (scrolling if needed).
@@ -304,7 +316,7 @@ extension XCUIApplication {
     func swipeUpUntil(_ element: XCUIElement, maxSwipes: Int = 8) {
         var swipes = 0
         while !element.isHittable && swipes < maxSwipes {
-            swipeUp()
+            swipeContentUp()
             swipes += 1
         }
     }
