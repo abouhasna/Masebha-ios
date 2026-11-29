@@ -16,9 +16,9 @@ enum AppLinks {
     /// The app's Apple ID number (App Store Connect → App Information → Apple ID). Its App Store
     /// page opens for everyone once the app is live. (Without an id, sharing would use the website
     /// and "Rate" Apple's rating prompt.)
-    /// nil since 2026-11-29: the app moved to a new App Store Connect app (tanfaa.tasbeeh), whose
-    /// number is set here once it is created. The old one (6837946006) will never be published.
-    static let appStoreID: String? = nil
+    /// The App Store Connect app for tanfaa.tasbeeh (created 2026-11-29; the earlier nafii.masebha
+    /// record, 6837946006, is never published).
+    static let appStoreID: String? = "6840732263"
     /// What "Share the app" sends: the App Store page, or the website until the id is known.
     static var store: URL {
         appStoreID.flatMap { URL(string: "https://apps.apple.com/app/id\($0)") } ?? website("")
