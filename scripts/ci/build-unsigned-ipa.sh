@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds an unsigned Release .ipa for free sideloading (Sideloadly signs it with your Apple ID).
-# It uses a separate bundle id (nafii.masebha.dev) so the real id stays clean
+# It uses a separate bundle id (tanfaa.tasbeeh.dev) so the real id stays clean
 # for the App Store build under the paid developer account. Both can be installed side by side.
 #
 # DEV_BUILD adds the "Supporter" test switch in Settings (purchases cannot work in a sideloaded
@@ -20,7 +20,7 @@ xcodebuild build \
   CODE_SIGNING_ALLOWED=NO \
   CODE_SIGNING_REQUIRED=NO \
   CODE_SIGN_IDENTITY="" \
-  PRODUCT_BUNDLE_IDENTIFIER=nafii.masebha.dev \
+  PRODUCT_BUNDLE_IDENTIFIER=tanfaa.tasbeeh.dev \
   SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) DEV_BUILD'
 
 # The switch must really be in this build (its id exists only inside `#if DEBUG || DEV_BUILD`).

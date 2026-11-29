@@ -25,7 +25,7 @@
           "locale" : "en_US"
         }
       ],
-      "productID" : "nafii.masebha.support.once",
+      "productID" : "tanfaa.tasbeeh.support.once",
       "referenceName" : "Support once",
       "type" : "NonConsumable"
     }
@@ -83,7 +83,7 @@
               "locale" : "en_US"
             }
           ],
-          "productID" : "nafii.masebha.support.monthly",
+          "productID" : "tanfaa.tasbeeh.support.monthly",
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Support monthly",
           "subscriptionGroupID" : "6D3A1C54",

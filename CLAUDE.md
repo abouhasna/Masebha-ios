@@ -1,6 +1,6 @@
 # CLAUDE.md: Masebha iOS
 
-Native iOS port of the Android tasbih app **Masebha** (store name *Tasbeeh*). Bundle ID `nafii.masebha`.
+Native iOS port of the Android tasbih app **Masebha** (store name *Tasbeeh*). Bundle ID `tanfaa.tasbeeh`.
 
 Product decisions and roadmap: [`docs/plan.md`](docs/plan.md). Read it before starting work.
 
@@ -27,7 +27,7 @@ Development happens on Windows, and nothing compiles locally. Every build runs o
 - **Each push to `main`** (about 15 minutes; the owner tests on a real iPhone):
   1. generates the project;
   2. runs the unit tests in the Simulator;
-  3. builds an unsigned `Masebha-dev.ipa` with bundle ID `nafii.masebha.dev` (with `DEV_BUILD`: the Settings switch to try supporter features, since purchases cannot work in a sideloaded build).
+  3. builds an unsigned `Masebha-dev.ipa` with bundle ID `tanfaa.tasbeeh.dev` (with `DEV_BUILD`: the Settings switch to try supporter features, since purchases cannot work in a sideloaded build).
 - **On demand** (`gh workflow run ios.yml -f ui_tests=true`, about 35 minutes more): the UI tests and their screenshots, and the filmed `WalkthroughVideoTests` (`walkthrough.mp4`). Use it after UI changes that the owner cannot easily check on the phone.
 - **iPhone Duo screenshots, on demand** (`gh workflow run ios.yml -f duo_screenshots=true`): the screenshot tour (`VisualTourTests`) on the Duo simulator three times: folded (outer screen, 1398 × 2034), unfolded upright and unfolded sideways (inner screen). Artifact `duo-screenshots` (`folded/`, `unfolded/`, `unfolded-sideways/`).
   - Xcode has no official way to fold the simulator: `scripts/ci/duo-screenshots.sh` uses `scripts/ci/duo-hinge.m` (open source, MIT, private Apple SPI) from the CI Mac. CI only, never in the app.
@@ -37,7 +37,7 @@ Development happens on Windows, and nothing compiles locally. Every build runs o
   - `gh run download <id> -n test-results` (screenshots + summary)
   - `gh run download <id> -n walkthrough-video`
   - `gh run download <id> -n Masebha-dev-ipa`
-- **TestFlight** ([`.github/workflows/testflight.yml`](.github/workflows/testflight.yml)): after "iOS CI" passes on a push to `main`, the App Store build (`nafii.masebha`, no `DEV_BUILD`) is archived and uploaded. Build number = the workflow's run number. Signing is created by Xcode through the App Store Connect API key; the secrets are `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`. App Store Connect app id: 6837946006.
+- **TestFlight** ([`.github/workflows/testflight.yml`](.github/workflows/testflight.yml)): after "iOS CI" passes on a push to `main`, the App Store build (`tanfaa.tasbeeh`, no `DEV_BUILD`) is archived and uploaded. Build number = the workflow's run number. Signing is created by Xcode through the App Store Connect API key; the secrets are `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`. App Store Connect app: the new `tanfaa.tasbeeh` app (its id goes in `AppLinks.appStoreID`; the old record 6837946006 is abandoned).
 - **Installing on the owner's iPhone.** TestFlight (the owner's main way). The sideloaded `Masebha-dev.ipa` (Sideloadly, 7 days) stays available for the supporter test switch.
 - **CI minutes.** The repo is **public** again since 2026-11-29 (owner's request, for free CI minutes: GitHub's standard runners, `xcode-27` included, cost nothing for public repos). Still use `[skip ci]` for docs-only commits. Never commit secrets: anyone can read the repo and its history (checked clean on 2026-11-29).
 - Write Swift carefully. Compiler errors only show up in CI logs, and each round costs about 10 minutes.

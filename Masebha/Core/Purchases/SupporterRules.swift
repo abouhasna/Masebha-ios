@@ -4,9 +4,9 @@ import Foundation
 /// them once the app is live.
 nonisolated enum SupporterProduct {
     /// Auto-renewable monthly subscription (subscription group "Supporter").
-    static let monthly = "nafii.masebha.support.monthly"
+    static let monthly = "tanfaa.tasbeeh.support.monthly"
     /// One-time, non-consumable purchase: a supporter forever.
-    static let once = "nafii.masebha.support.once"
+    static let once = "tanfaa.tasbeeh.support.once"
     static let all = [monthly, once]
 }
 
