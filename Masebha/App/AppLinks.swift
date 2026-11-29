@@ -2,7 +2,7 @@ import Foundation
 
 /// Every link that leaves the app. The website pages open in the app's language.
 enum AppLinks {
-    static let email = "masebha0@gmail.com"
+    static let email = "support@tanfaa.com"
     static let contact = URL(string: "mailto:\(email)")!
 
     /// The website's suggestions page: users write ideas and vote on others' (no data goes

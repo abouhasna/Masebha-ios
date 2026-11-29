@@ -58,7 +58,7 @@ struct StartupErrorView: View {
             Text("تعذّر فتح بيانات التطبيق\nCouldn't open the app data")
                 .font(.title3.bold())
                 .multilineTextAlignment(.center)
-            Text("أعد تشغيل الهاتف ثم افتح التطبيق مرة أخرى. إذا استمرت المشكلة راسلنا على masebha0@gmail.com\n\nRestart your phone and open the app again. If it keeps happening, write to masebha0@gmail.com")
+            Text("أعد تشغيل الهاتف ثم افتح التطبيق مرة أخرى. إذا استمرت المشكلة راسلنا على support@tanfaa.com\n\nRestart your phone and open the app again. If it keeps happening, write to support@tanfaa.com")
                 .font(.body)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)

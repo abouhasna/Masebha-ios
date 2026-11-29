@@ -28,7 +28,7 @@ Agreed with the owner on 2026-11-11. The reference for Android behavior is the A
 | Backup import | Format `format: 1`, compatible with Android in both directions. Wird data is **always** imported and stays locked until the user is a supporter (Android drops it) |
 | Rating | Apple's system review prompt replaces the custom launch-7 popup. The menu's "Rate" item opens the App Store review page |
 | Remote content | The welcome popup is **static, built into the app**. There is no "other apps" image. The share text uses the iOS store link. The announcement popup comes from an **iOS-only** Firestore document with the same structure as Android's |
-| Suggestions and contact | **No in-app suggestion form** (owner's decision, 2026-11-17). More → "Suggest an idea" opens the website's suggestions page (`/suggestions/`, in the app's language), where people write ideas and vote. More → "Contact us" opens an email to masebha0@gmail.com (the address itself is not shown). The app itself sends no data |
+| Suggestions and contact | **No in-app suggestion form** (owner's decision, 2026-11-17). More → "Suggest an idea" opens the website's suggestions page (`/suggestions/`, in the app's language), where people write ideas and vote. More → "Contact us" opens an email to support@tanfaa.com (the address itself is not shown). The app itself sends no data |
 | Privacy policy | Written with the purchases work (required by Apple) |
 | Sounds | Redesign the tap sound to feel native and premium. Sounds respect the Silent switch |
 | Vibration | Core Haptics, keeping the same duration settings so backups stay compatible |
