@@ -12,16 +12,28 @@ final class FakeNotificationCenter: NotificationCenterClient {
     var permissionRequests = 0
     /// iOS still reports the old status for a moment after the user answers.
     var statusUpdatesLate = false
+    /// iOS's question stays on screen until the test calls `answer()`.
+    var holdsAnswer = false
+    private var waitingForAnswer: CheckedContinuation<Void, Never>?
+    var isAsking: Bool { waitingForAnswer != nil }
 
     init(status: UNAuthorizationStatus, grantOnRequest: Bool = true) {
         self.status = status
         self.grantOnRequest = grantOnRequest
     }
 
+    func answer() {
+        waitingForAnswer?.resume()
+        waitingForAnswer = nil
+    }
+
     func authorizationStatus() async -> UNAuthorizationStatus { status }
 
     func requestAuthorization() async -> Bool {
         permissionRequests += 1
+        if holdsAnswer {
+            await withCheckedContinuation { waitingForAnswer = $0 }
+        }
         if !statusUpdatesLate {
             status = grantOnRequest ? .authorized : .denied
         }
@@ -114,6 +126,44 @@ struct ReminderSchedulerTests {
         _ = await scheduler.apply(enabled: true, title: "T", body: "حان وقت الذكر", hour: 8, minute: 0)
         _ = await scheduler.refresh(enabled: true, title: "T", body: "Time to remember Allah", hour: 8, minute: 0)
         #expect(center.requests[ReminderScheduler.identifier]?.content.body == "Time to remember Allah")
+    }
+}
+
+/// The reminder status the app shows (Settings and the reminder screen).
+@MainActor
+struct ReminderStatusTests {
+    private func environment(_ center: FakeNotificationCenter) throws -> AppEnvironment {
+        let name = "reminder-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defaults.removePersistentDomain(forName: name)
+        return AppEnvironment(settings: AppSettings(defaults: defaults), entitlements: Entitlements(defaults: defaults),
+                              database: try AppDatabase.inMemory(), reminders: ReminderScheduler(center: center))
+    }
+
+    /// Tapping Allow brings the app back to the foreground, which refreshes the reminder while iOS
+    /// still reports the old permission. That refresh must not write "not allowed" over the save.
+    @Test func comingBackFromThePermissionQuestionKeepsTheSavedReminder() async throws {
+        let center = FakeNotificationCenter(status: .notDetermined)
+        center.statusUpdatesLate = true
+        center.holdsAnswer = true
+        let environment = try environment(center)
+
+        let save = Task { await environment.saveReminder(enabled: true, title: "", hour: 8, minute: 0) }
+        for _ in 0..<1000 where !center.isAsking { await Task.yield() }
+        try #require(center.isAsking)
+
+        await environment.refreshReminder()   // the app is active again; iOS still says "not determined"
+        #expect(environment.reminderStatus == .off)   // unchanged: the save's answer is still coming
+
+        center.answer()   // Allow
+        await save.value
+        #expect(environment.reminderStatus == .scheduled(hour: 8, minute: 0))
+        #expect(center.requests.count == 1)
+
+        // Later refreshes work as before.
+        center.status = .authorized
+        await environment.refreshReminder()
+        #expect(environment.reminderStatus == .scheduled(hour: 8, minute: 0))
     }
 }
 

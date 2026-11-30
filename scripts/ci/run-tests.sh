@@ -16,7 +16,10 @@ case "${mode}" in
   all)  filter=(-skip-testing:MasebhaUITests/WalkthroughVideoTests) ;;
   tour) filter=(-only-testing:MasebhaUITests/VisualTourTests) ;;
   duofold) filter=(-only-testing:MasebhaUITests/DuoFoldTests) ;;
-  store) filter=(-only-testing:MasebhaUITests/StoreScreenshotsTests) ;;
+  # Only takes pictures (it checks nothing about the app), so a try that stalls on the cold
+  # simulator's first launch is simply run again. Real tests are never retried: an intermittent
+  # failure there can be a real bug.
+  store) filter=(-only-testing:MasebhaUITests/StoreScreenshotsTests -retry-tests-on-failure -test-iterations 3) ;;
   *)    filter=(-only-testing:MasebhaTests) ;;
 esac
 mkdir -p build

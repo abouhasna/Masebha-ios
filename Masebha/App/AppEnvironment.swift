@@ -201,13 +201,30 @@ final class AppEnvironment {
 
     // MARK: Reminder
 
+    /// Saves waiting for their answer (one may be showing iOS's notification question).
+    ///
+    /// Answering that question brings the app back to the foreground, which refreshes the reminder.
+    /// That refresh could read the permission a moment before iOS stored the answer and write "not
+    /// allowed" over the save's "scheduled" (seen in CI after tapping Allow). While a save runs, its
+    /// own answer is the one shown: a refresh then changes nothing.
+    @ObservationIgnored private var remindersBeingSaved = 0
+    /// Saves started so far: a refresh that overlapped any of them keeps its result to itself.
+    @ObservationIgnored private var reminderSavesStarted = 0
+
     func refreshReminder() async {
-        reminderStatus = await reminders.refresh(
+        guard remindersBeingSaved == 0 else { return }
+        let savesBefore = reminderSavesStarted
+        let status = await reminders.refresh(
             enabled: settings.reminderEnabled, title: reminderTitle, body: tr("reminder.body"),
             hour: settings.reminderHour, minute: settings.reminderMinute)
+        guard reminderSavesStarted == savesBefore else { return }   // a save started meanwhile: its answer wins
+        reminderStatus = status
     }
 
     func saveReminder(enabled: Bool, title: String, hour: Int, minute: Int) async {
+        reminderSavesStarted += 1
+        remindersBeingSaved += 1
+        defer { remindersBeingSaved -= 1 }
         settings.reminderEnabled = enabled
         settings.reminderTitle = title
         settings.reminderHour = hour
