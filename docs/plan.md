@@ -222,11 +222,12 @@ These are small differences from Android, decided during the build. Each one is 
 
 ## First update (after launch)
 
+- App icon: the owner keeps the current one (the 512 px Android icon enlarged to 1024; 2026-11-30). Replace it only with the original design file, never a redraw.
+
 - **iPhone Duo: a margin between the bar's content and the side strip** (owner, 2026-11-30). With a side strip, iOS puts the Arabic titles and the English ▶ ☾ − buttons flush against the strip. Duo-only fix (a spacer after the buttons, a custom title with padding), checked with 1 or 2 Duo runs; normal iPhones unaffected.
 
 ## Waiting on the owner
 
 - Real Android backup files, to confirm the import with real data (a hand-made Android-format file is tested meanwhile).
 - The two products in App Store Connect with the IDs above, and their prices (needs the $99 account).
-- A sharper 1024 px app icon before release. The current icon is the 512 px Android asset, upscaled.
 - The iOS Firestore document `ios_popup` (see "Firebase setup" above).
