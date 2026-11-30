@@ -22,6 +22,23 @@ nonisolated struct WirdSummary: Identifiable, Equatable, Sendable {
     /// Done or skipped azkar (shown while the wird is in progress).
     let finishedCount: Int
     let state: WirdDayState
+    /// Its daily reminder, in minutes after midnight (nil = none).
+    var reminderMinute: Int? = nil
+}
+
+/// A wird's daily reminder, as iOS is asked to show it.
+nonisolated struct WirdReminder: Equatable, Sendable {
+    let wirdID: Int64
+    let name: String
+    /// Minutes after midnight (0 ..< 1440).
+    let minute: Int
+
+    static let minutesPerDay = 24 * 60
+
+    /// "08:30", with ASCII digits.
+    static func timeText(_ minute: Int) -> String {
+        String(format: "%02d:%02d", minute / 60, minute % 60)
+    }
 }
 
 /// One zikr of a wird with its current progress.

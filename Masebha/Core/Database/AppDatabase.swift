@@ -103,6 +103,16 @@ nonisolated final class AppDatabase: Sendable {
                 """)
         }
 
+        // A daily reminder per wird (Android 2026-11-23): minutes after midnight, NULL = none.
+        // Android keeps them in a preferences file keyed by the wird id; the backup carries them the
+        // same way ("reminders" inside the wird section).
+        migrator.registerMigration("v3") { db in
+            try db.execute(sql: """
+                ALTER TABLE wird ADD COLUMN reminderMinute INTEGER
+                    CHECK (reminderMinute IS NULL OR (reminderMinute >= 0 AND reminderMinute < 1440))
+                """)
+        }
+
         return migrator
     }
 }

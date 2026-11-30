@@ -8,6 +8,8 @@ struct WirdCard: View {
     let palette: ThemePalette
     var isReordering = false
     let onEdit: () -> Void
+    let onReorderItems: () -> Void
+    let onReminder: () -> Void
     let onReset: () -> Void
     let onReorder: () -> Void
     let onDelete: () -> Void
@@ -33,6 +35,11 @@ struct WirdCard: View {
                 } else {
                     Menu {
                         Button(tr("common.edit"), systemImage: "pencil", action: onEdit)
+                        // Android's order: edit, reorder azkar, daily reminder, reset, delete.
+                        Button(tr("wird.menu.reorder_items"), systemImage: "list.number", action: onReorderItems)
+                            .disabled(wird.itemCount < 2)
+                        Button(reminderLabel, systemImage: wird.reminderMinute == nil ? "bell" : "bell.fill",
+                               action: onReminder)
                         Button(tr("common.reset"), systemImage: "arrow.counterclockwise", action: onReset)
                         Button(tr("card.reorder"), systemImage: "arrow.up.arrow.down", action: onReorder)
                         Button(tr("common.delete"), systemImage: "trash", role: .destructive, action: onDelete)
@@ -60,6 +67,12 @@ struct WirdCard: View {
         )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("wird.card")
+    }
+
+    /// "Daily reminder", or "Daily reminder: 08:00" when one is set (Android shows the time too).
+    private var reminderLabel: String {
+        guard let minute = wird.reminderMinute else { return tr("wird.menu.reminder") }
+        return tr("wird.menu.reminder_at", WirdReminder.timeText(minute))
     }
 
     private var countText: String {

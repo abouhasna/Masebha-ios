@@ -74,6 +74,13 @@ enum UITestHooks {
         if values["UITEST_DEMO_DATA"] == "1" {
             try addDemoData(environment.store)
         }
+        if let name = values["UITEST_OPEN_WIRD"] {
+            // As if that wird's reminder had been tapped (a test cannot tap a real notification).
+            try environment.addDefaultWirdsIfNeeded()
+            if let wird = try environment.wirdStore.summaries(day: DayKey.today()).first(where: { $0.name == name }) {
+                NotificationRouting.shared.wirdToOpen = wird.id
+            }
+        }
     }
 
     /// Realistic list for screenshots: varied totals, every kind of "last opened" label, and a

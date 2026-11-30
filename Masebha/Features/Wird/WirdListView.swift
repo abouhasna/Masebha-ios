@@ -13,6 +13,15 @@ struct WirdListView: View {
     @State private var pendingDelete: WirdSummary?
     @State private var errorMessage: String?
     @State private var reordering = false
+    @State private var itemsToReorder: ItemsOrder?
+    @State private var reminderFor: WirdSummary?
+
+    /// One wird's azkar, for the reorder sheet.
+    private struct ItemsOrder: Identifiable {
+        let id: Int64
+        let name: String
+        let rows: [WirdDraft]
+    }
 
     var body: some View {
         let palette = environment.palette
@@ -20,6 +29,8 @@ struct WirdListView: View {
             ForEach(items) { item in
                 WirdCard(wird: item, palette: palette, isReordering: reordering,
                          onEdit: { edit(item) },
+                         onReorderItems: { reorderItems(of: item) },
+                         onReminder: { reminderFor = item },
                          onReset: { pendingReset = item },
                          onReorder: startReordering,
                          onDelete: { pendingDelete = item })
@@ -63,6 +74,21 @@ struct WirdListView: View {
         .sheet(item: $editor) { mode in
             WirdEditorSheet(mode: mode) { wird in
                 try save(wird, mode: mode)
+            }
+            .appLanguageAndFont(environment)
+        }
+        .sheet(item: $itemsToReorder) { order in
+            WirdItemsReorderSheet(title: order.name, rows: order.rows) { orderedIDs in
+                try environment.wirdStore.reorderItems(of: order.id, orderedIDs)
+                reload()
+            }
+            .appLanguageAndFont(environment)
+        }
+        .sheet(item: $reminderFor) { wird in
+            WirdReminderSheet(wirdName: wird.name, currentMinute: wird.reminderMinute) { minute in
+                let status = try? await environment.saveWirdReminder(minute, for: wird.id)
+                reload()
+                return status
             }
             .appLanguageAndFont(environment)
         }
@@ -110,6 +136,14 @@ struct WirdListView: View {
         withAnimation { reordering = true }
     }
 
+    private func reorderItems(of item: WirdSummary) {
+        do {
+            itemsToReorder = ItemsOrder(id: item.id, name: item.name, rows: try environment.wirdStore.drafts(of: item.id))
+        } catch {
+            errorMessage = tr("error.load")
+        }
+    }
+
     private func edit(_ item: WirdSummary) {
         do {
             editor = .edit(id: item.id, name: item.name, drafts: try environment.wirdStore.drafts(of: item.id))
@@ -124,6 +158,7 @@ struct WirdListView: View {
             try environment.wirdStore.add(wird, now: Date())
         case .edit(let id, _, _):
             try environment.wirdStore.update(id: id, with: wird, day: DayKey.today(), now: Date())
+            Task { await environment.refreshWirdReminders() }   // a renamed wird: its reminder's title
         }
         reload()
     }
@@ -140,6 +175,7 @@ struct WirdListView: View {
     private func delete(_ item: WirdSummary) {
         do {
             try environment.wirdStore.delete(id: item.id)
+            Task { await environment.refreshWirdReminders() }   // its reminder goes too
         } catch {
             errorMessage = tr("error.save")
         }

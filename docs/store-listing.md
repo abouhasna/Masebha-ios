@@ -56,7 +56,7 @@ counter, no in-app suggestion form) and update it when a feature changes.
 
 💛 كن داعمًا (اختياري):
 التطبيق مجاني وسيبقى كذلك إن شاء الله. دعمك يعيننا على تطويره وإبقائه بلا إعلانات للجميع، وشكرًا لك ستحصل على:
-- الورد اليومي: أنشئ أورادك، مثل أذكار الصباح والمساء، وتابع تقدمك كل يوم.
+- الورد اليومي: أنشئ أورادك، مثل أذكار الصباح والمساء، ورتّب أذكارها كما تحب، واجعل لكل ورد تذكيرًا يوميًا يفتحه بضغطة، وتابع تقدمك كل يوم.
 - ثيمات حصرية مميزة.
 - خطوط مخصصة وجميلة.
 الدعم الشهري يتجدد تلقائيًا، ويمكنك إلغاؤه في أي وقت من إعدادات حساب Apple.
@@ -118,7 +118,7 @@ Your adhkar and settings are stored only on your phone. No account, no tracking.
 
 💛 Become a supporter (optional):
 The app is free and will stay free, in sha Allah. Your support helps us keep improving it and keep it ad-free for everyone. As a thank you, you get:
-- Daily Wird: build your routines, like the morning and evening adhkar, and track your progress every day.
+- Daily Wird: build your routines, like the morning and evening adhkar, arrange their adhkar your way, give each wird its own daily reminder that opens it in one tap, and track your progress every day.
 - Exclusive themes.
 - Beautiful custom fonts.
 Monthly support renews automatically, and you can cancel it anytime in your Apple Account settings.

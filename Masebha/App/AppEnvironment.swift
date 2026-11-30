@@ -58,7 +58,10 @@ final class AppEnvironment {
     func changeLanguage(to language: AppLanguage) {
         guard language != settings.language else { return }
         applyLanguage(language)
-        Task { await refreshReminder() }  // the reminder text follows the language
+        Task {   // the reminders' text follows the language
+            await refreshReminder()
+            await refreshWirdReminders()
+        }
     }
 
     private func applyLanguage(_ language: AppLanguage) {
@@ -159,7 +162,10 @@ final class AppEnvironment {
            language != settings.language {
             applyLanguage(language)
         }
-        Task { await refreshReminder() }
+        Task {
+            await refreshReminder()
+            await refreshWirdReminders()
+        }
     }
 
     // MARK: Launch popups, promos and rating
@@ -237,6 +243,28 @@ final class AppEnvironment {
     private var reminderTitle: String {
         let title = settings.reminderTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         return title.isEmpty ? tr("app.name") : title
+    }
+
+    // MARK: Wird reminders
+
+    /// Saves a wird's daily reminder (minutes after midnight; nil turns it off), then asks iOS to
+    /// show it. The time is saved first, so it is kept even if notifications are not allowed yet.
+    /// Returns what iOS has: `.notAllowed` when notifications are off for the app.
+    func saveWirdReminder(_ minute: Int?, for wirdID: Int64) async throws -> ReminderStatus {
+        remindersBeingSaved += 1
+        defer { remindersBeingSaved -= 1 }
+        try wirdStore.setReminder(minute, for: wirdID)
+        guard let name = try wirdStore.name(of: wirdID) else { throw WirdError.notFound }
+        let reminder = minute.map { WirdReminder(wirdID: wirdID, name: name, minute: $0) }
+        return await reminders.applyWird(reminder, wirdID: wirdID, body: tr("reminder.body"))
+    }
+
+    /// iOS holds exactly the saved wird reminders, for supporters (≈ Android's rescheduleAll).
+    /// When support ends they are removed from iOS but stay saved, and come back with support.
+    /// Called at launch, on return to the app, and after wird changes, an import or a support change.
+    func refreshWirdReminders() async {
+        guard remindersBeingSaved == 0, let saved = try? wirdStore.reminders() else { return }
+        await reminders.refreshWirds(entitlements.isSupporter ? saved : [], body: tr("reminder.body"))
     }
 }
 

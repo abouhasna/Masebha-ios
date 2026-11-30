@@ -334,4 +334,61 @@ struct BackupTests {
         #expect(!BackupCodec.isDayKey("2026/11/09"))
         #expect(!BackupCodec.isDayKey("٢٠٢٦-١١-٠٩"))
     }
+
+    // MARK: Wird reminders (Android: "reminders" inside the wird section, wird id → minutes)
+
+    /// The Android fixture with a "reminders" block (wird 1 is listed, wird 2 is deleted).
+    private func androidFile(reminders: JSONValue) throws -> Data {
+        var object = try androidObject()
+        var wird = try #require(object["wird"]?.object)
+        wird["reminders"] = reminders
+        object["wird"] = .object(wird)
+        return try data(object)
+    }
+
+    @Test func wirdRemindersFromAndroidAreImported() throws {
+        let environment = try makeEnvironment()
+        let file = try BackupCodec.decode(androidFile(reminders: .object(["1": .int(480), "2": .int(600), "7": .string("60")])))
+        #expect(file.wird?.reminders == [1: 480, 2: 600, 7: 60])   // Android's getInt also reads "60"
+        try environment.importBackup(file)
+        // Only wird 1: wird 2 is deleted and wird 7 does not exist, so their reminders are skipped.
+        #expect(try environment.wirdStore.reminders() == [WirdReminder(wirdID: 1, name: "أذكار الصباح", minute: 480)])
+    }
+
+    @Test func anOlderBackupWithoutRemindersKeepsTheCurrentOnes() throws {
+        let environment = try makeEnvironment()
+        try environment.importBackup(BackupCodec.decode(androidFile(reminders: .object(["1": .int(480)]))))
+        let older = try BackupCodec.decode(androidFile())   // made before wird reminders existed
+        #expect(older.wird?.reminders == nil)
+        try environment.importBackup(older)
+        #expect(try environment.wirdStore.reminders().map(\.minute) == [480])
+    }
+
+    @Test func emptyRemindersTurnTheCurrentOnesOff() throws {
+        let environment = try makeEnvironment()
+        try environment.importBackup(BackupCodec.decode(androidFile(reminders: .object(["1": .int(480)]))))
+        try environment.importBackup(BackupCodec.decode(androidFile(reminders: .object([:]))))
+        #expect(try environment.wirdStore.reminders().isEmpty)
+    }
+
+    @Test func invalidWirdRemindersMakeTheFileInvalid() throws {
+        let bad: [JSONValue] = [.object(["1": .int(1440)]), .object(["1": .int(-1)]), .object(["x": .int(60)]),
+                                .object(["0": .int(60)]), .object(["1": .string("8:00")]), .array([])]
+        for reminders in bad {
+            let file = try androidFile(reminders: reminders)
+            #expect(throws: BackupError.self) { try BackupCodec.decode(file) }
+        }
+    }
+
+    @Test func wirdRemindersSurviveARoundTrip() throws {
+        let first = try makeEnvironment()
+        try first.importBackup(BackupCodec.decode(androidFile(reminders: .object(["1": .int(1050)]))))
+        let url = try first.exportBackup(now: now)
+        let root = try #require(try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url)).object)
+        #expect(root["wird"]?.object?["reminders"] == .object(["1": .int(1050)]))   // Android's shape
+
+        let second = try makeEnvironment()
+        try second.importBackup(try second.readBackup(at: url))
+        #expect(try second.wirdStore.reminders().map(\.minute) == [1050])
+    }
 }

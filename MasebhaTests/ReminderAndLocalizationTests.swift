@@ -59,6 +59,94 @@ final class FakeNotificationCenter: NotificationCenterClient {
     }
 
     func pendingRequest(withIdentifier identifier: String) async -> UNNotificationRequest? { requests[identifier] }
+
+    func pendingIdentifiers() async -> [String] { Array(requests.keys) }
+}
+
+/// One daily reminder per wird (Android 2026-11-23).
+@MainActor
+struct WirdReminderSchedulerTests {
+    private let morning = WirdReminder(wirdID: 4, name: "أذكار الصباح", minute: 6 * 60 + 30)
+    private let evening = WirdReminder(wirdID: 5, name: "أذكار المساء", minute: 17 * 60)
+
+    @Test func aWirdReminderIsADailyNotificationThatKnowsItsWird() async throws {
+        let center = FakeNotificationCenter(status: .authorized)
+        let scheduler = ReminderScheduler(center: center)
+        #expect(await scheduler.applyWird(morning, wirdID: 4, body: "حان وقت الذكر") == .scheduled(hour: 6, minute: 30))
+        let request = try #require(center.requests["wird-reminder-4"])
+        #expect(request.content.title == "أذكار الصباح")
+        #expect(request.content.body == "حان وقت الذكر")
+        #expect((request.content.userInfo[ReminderScheduler.wirdKey] as? NSNumber)?.int64Value == 4)
+        let trigger = try #require(request.trigger as? UNCalendarNotificationTrigger)
+        #expect(trigger.repeats)
+        #expect(trigger.dateComponents.hour == 6 && trigger.dateComponents.minute == 30)
+        #expect(trigger.dateComponents.day == nil)   // every day
+    }
+
+    @Test func eachWirdHasItsOwnReminderBesideTheDailyOne() async {
+        let center = FakeNotificationCenter(status: .authorized)
+        let scheduler = ReminderScheduler(center: center)
+        _ = await scheduler.apply(enabled: true, title: "T", body: "B", hour: 21, minute: 0)
+        _ = await scheduler.applyWird(morning, wirdID: 4, body: "B")
+        _ = await scheduler.applyWird(evening, wirdID: 5, body: "B")
+        #expect(Set(center.requests.keys) == ["daily-reminder", "wird-reminder-4", "wird-reminder-5"])
+
+        #expect(await scheduler.applyWird(nil, wirdID: 4, body: "B") == .off)   // turned off
+        #expect(Set(center.requests.keys) == ["daily-reminder", "wird-reminder-5"])
+    }
+
+    @Test func aWirdReminderAsksForPermissionTheFirstTime() async {
+        let center = FakeNotificationCenter(status: .notDetermined)
+        let scheduler = ReminderScheduler(center: center)
+        #expect(await scheduler.applyWird(morning, wirdID: 4, body: "B") == .scheduled(hour: 6, minute: 30))
+        #expect(center.permissionRequests == 1)
+    }
+
+    @Test func refusedNotificationsAreReportedAndNothingIsAdded() async {
+        let center = FakeNotificationCenter(status: .denied)
+        let scheduler = ReminderScheduler(center: center)
+        #expect(await scheduler.applyWird(morning, wirdID: 4, body: "B") == .notAllowed)
+        #expect(center.requests.isEmpty)
+    }
+
+    @Test func justAfterAllowARefusedWirdSaveIsTriedAgain() async {
+        let center = FakeNotificationCenter(status: .notDetermined)
+        center.refusedSaves = 2
+        let scheduler = ReminderScheduler(center: center)
+        scheduler.retryPause = .zero
+        #expect(await scheduler.applyWird(morning, wirdID: 4, body: "B") == .scheduled(hour: 6, minute: 30))
+        #expect(center.requests["wird-reminder-4"] != nil)
+    }
+
+    @Test func refreshKeepsExactlyTheSavedWirdRemindersAndNeverTouchesTheDailyOne() async throws {
+        let center = FakeNotificationCenter(status: .authorized)
+        let scheduler = ReminderScheduler(center: center)
+        _ = await scheduler.apply(enabled: true, title: "T", body: "B", hour: 21, minute: 0)
+        _ = await scheduler.applyWird(morning, wirdID: 4, body: "B")
+        _ = await scheduler.applyWird(evening, wirdID: 5, body: "B")
+
+        // The evening wird was deleted, the morning one renamed: iOS follows.
+        let renamed = WirdReminder(wirdID: 4, name: "Morning", minute: morning.minute)
+        await scheduler.refreshWirds([renamed], body: "Time to remember Allah")
+        #expect(Set(center.requests.keys) == ["daily-reminder", "wird-reminder-4"])
+        let request = try #require(center.requests["wird-reminder-4"])
+        #expect(request.content.title == "Morning")
+        #expect(request.content.body == "Time to remember Allah")
+
+        // Support ended: no wird reminder left in iOS; the daily one stays.
+        await scheduler.refreshWirds([], body: "B")
+        #expect(Set(center.requests.keys) == ["daily-reminder"])
+    }
+
+    @Test func refreshNeverAsksForPermissionNorRemovesWantedReminders() async {
+        let center = FakeNotificationCenter(status: .authorized)
+        let scheduler = ReminderScheduler(center: center)
+        _ = await scheduler.applyWird(morning, wirdID: 4, body: "B")
+        center.status = .notDetermined   // e.g. read a moment too early
+        await scheduler.refreshWirds([morning], body: "B")
+        #expect(center.requests["wird-reminder-4"] != nil)
+        #expect(center.permissionRequests == 0)
+    }
 }
 
 @MainActor
@@ -219,6 +307,51 @@ struct ReminderStatusTests {
         center.status = .authorized
         await environment.refreshReminder()
         #expect(environment.reminderStatus == .scheduled(hour: 8, minute: 0))
+    }
+
+    /// Android: a lapsed supporter gets no wird reminder, and it comes back on re-subscribing.
+    @Test func wirdRemindersFollowSupportAndTheWird() async throws {
+        let center = FakeNotificationCenter(status: .authorized)
+        let environment = try environment(center)
+        environment.entitlements.debugSupporter = true
+        let id = try environment.wirdStore.add(NewWird(name: "W", items: [WirdDraft(body: "Z", target: 3)]), now: Date())
+        let identifier = ReminderScheduler.wirdIdentifier(id)
+
+        #expect(try await environment.saveWirdReminder(7 * 60, for: id) == .scheduled(hour: 7, minute: 0))
+        #expect(center.requests[identifier] != nil)
+
+        environment.entitlements.debugSupporter = false   // support ended
+        await environment.refreshWirdReminders()
+        #expect(center.requests[identifier] == nil)
+        #expect(try environment.wirdStore.reminders().map(\.minute) == [7 * 60])   // still saved
+
+        environment.entitlements.debugSupporter = true   // back
+        await environment.refreshWirdReminders()
+        #expect(center.requests[identifier] != nil)
+
+        #expect(try await environment.saveWirdReminder(nil, for: id) == .off)   // turned off
+        #expect(center.requests[identifier] == nil)
+        #expect(try environment.wirdStore.reminders().isEmpty)
+
+        _ = try await environment.saveWirdReminder(9 * 60, for: id)
+        try environment.wirdStore.delete(id: id)   // deleting the wird removes its reminder
+        await environment.refreshWirdReminders()
+        #expect(center.requests[identifier] == nil)
+    }
+
+    /// The time is kept when notifications are off, and added once they are allowed.
+    @Test func aWirdReminderSavedWithoutPermissionIsAddedLater() async throws {
+        let center = FakeNotificationCenter(status: .denied)
+        let environment = try environment(center)
+        environment.entitlements.debugSupporter = true
+        let id = try environment.wirdStore.add(NewWird(name: "W", items: [WirdDraft(body: "Z", target: 3)]), now: Date())
+        #expect(try await environment.saveWirdReminder(20 * 60, for: id) == .notAllowed)
+        #expect(try environment.wirdStore.reminders().map(\.minute) == [20 * 60])
+        #expect(center.requests.isEmpty)
+
+        center.status = .authorized   // allowed later in the iPhone's Settings
+        await environment.refreshWirdReminders()
+        #expect(center.requests[ReminderScheduler.wirdIdentifier(id)] != nil)
     }
 }
 

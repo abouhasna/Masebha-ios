@@ -25,6 +25,8 @@ struct LaunchOptions {
     /// it explicitly so a test never inherits the language the previous test left behind (the
     /// reset inside the app comes too late: iOS has already read it).
     var systemLanguage: String?
+    /// Opens this wird at launch, as a tap on its reminder would.
+    var openWird: String?
 }
 
 extension XCTestCase {
@@ -40,6 +42,7 @@ extension XCTestCase {
         if options.demoData { app.launchEnvironment["UITEST_DEMO_DATA"] = "1" }
         if options.announcement { app.launchEnvironment["UITEST_ANNOUNCEMENT"] = "1" }
         if let count = options.launchCount { app.launchEnvironment["UITEST_LAUNCH_COUNT"] = String(count) }
+        if let wird = options.openWird { app.launchEnvironment["UITEST_OPEN_WIRD"] = wird }
         let system = options.systemLanguage ?? options.language ?? "en"
         app.launchArguments += ["-AppleLanguages", "(\(system))"]
         if !options.popups && !options.announcement && options.launchCount == nil {

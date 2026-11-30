@@ -15,6 +15,7 @@ protocol NotificationCenterClient {
     func add(_ request: UNNotificationRequest) async throws
     func removePendingRequests(withIdentifiers identifiers: [String])
     func pendingRequest(withIdentifier identifier: String) async -> UNNotificationRequest?
+    func pendingIdentifiers() async -> [String]
 }
 
 struct LiveNotificationCenter: NotificationCenterClient {
@@ -36,6 +37,10 @@ struct LiveNotificationCenter: NotificationCenterClient {
 
     func pendingRequest(withIdentifier identifier: String) async -> UNNotificationRequest? {
         await UNUserNotificationCenter.current().pendingNotificationRequests().first { $0.identifier == identifier }
+    }
+
+    func pendingIdentifiers() async -> [String] {
+        await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
     }
 }
 
@@ -72,12 +77,8 @@ final class ReminderScheduler {
         return status == .notDetermined && allowedThisSession ? .authorized : status
     }
 
-    /// Saves the reminder with iOS. Asks for notification permission the first time it is enabled.
-    func apply(enabled: Bool, title: String, body: String, hour: Int, minute: Int) async -> ReminderStatus {
-        guard enabled else {
-            center.removePendingRequests(withIdentifiers: [Self.identifier])
-            return .off
-        }
+    /// Notification permission, asked the first time. `justAllowed`: the user tapped "Allow" now.
+    private func permission() async -> (allowed: Bool, justAllowed: Bool) {
         var status = await authorization()
         var justAllowed = false
         if status == .notDetermined {
@@ -94,19 +95,92 @@ final class ReminderScheduler {
                 status = await authorization()
             }
         }
-        guard Self.isAllowed(status) else {
+        return (Self.isAllowed(status), justAllowed)
+    }
+
+    /// Saves the reminder with iOS. Asks for notification permission the first time it is enabled.
+    func apply(enabled: Bool, title: String, body: String, hour: Int, minute: Int) async -> ReminderStatus {
+        guard enabled else {
+            center.removePendingRequests(withIdentifiers: [Self.identifier])
+            return .off
+        }
+        let access = await permission()
+        guard access.allowed else {
             center.removePendingRequests(withIdentifiers: [Self.identifier])
             note("apply: not allowed")
             return .notAllowed
         }
         do {
-            try await add(Self.request(title: title, body: body, hour: hour, minute: minute), justAllowed: justAllowed)
+            try await add(Self.request(title: title, body: body, hour: hour, minute: minute),
+                          justAllowed: access.justAllowed)
             note("apply: scheduled")
             return .scheduled(hour: hour, minute: minute)
         } catch {
             note("apply: add failed \(error.localizedDescription)")
             return .notAllowed
         }
+    }
+
+    // MARK: Wird reminders
+
+    /// Wird reminders are named "wird-reminder-<wird id>"; the notification carries the id, so a tap
+    /// opens that wird (NotificationHandler).
+    nonisolated static let wirdPrefix = "wird-reminder-"
+    nonisolated static let wirdKey = "wirdID"
+
+    nonisolated static func wirdIdentifier(_ wirdID: Int64) -> String { wirdPrefix + String(wirdID) }
+
+    /// Saves one wird's daily reminder with iOS (nil removes it). Asks for permission the first
+    /// time. When notifications are not allowed nothing is added; the time stays saved and the
+    /// reminder is added at a later refresh, once they are.
+    func applyWird(_ reminder: WirdReminder?, wirdID: Int64, body: String) async -> ReminderStatus {
+        guard let reminder else {
+            center.removePendingRequests(withIdentifiers: [Self.wirdIdentifier(wirdID)])
+            return .off
+        }
+        let access = await permission()
+        guard access.allowed else {
+            note("wird: not allowed")
+            return .notAllowed
+        }
+        do {
+            try await add(Self.wirdRequest(reminder, body: body), justAllowed: access.justAllowed)
+            note("wird: scheduled")
+            return .scheduled(hour: reminder.minute / 60, minute: reminder.minute % 60)
+        } catch {
+            note("wird: add failed \(error.localizedDescription)")
+            return .notAllowed
+        }
+    }
+
+    /// At launch and after changes: iOS holds exactly these wird reminders (their text follows the
+    /// language and the wird's name). Reminders of other wirds (deleted, turned off, or all of them
+    /// when support has ended) are removed. Never asks for permission: while notifications are not
+    /// allowed, nothing is added and nothing wanted is removed.
+    func refreshWirds(_ reminders: [WirdReminder], body: String) async {
+        let wanted = Set(reminders.map { Self.wirdIdentifier($0.wirdID) })
+        let stale = await center.pendingIdentifiers().filter { $0.hasPrefix(Self.wirdPrefix) && !wanted.contains($0) }
+        if !stale.isEmpty {
+            center.removePendingRequests(withIdentifiers: stale)
+        }
+        guard !reminders.isEmpty, Self.isAllowed(await authorization()) else { return }
+        for reminder in reminders {
+            try? await center.add(Self.wirdRequest(reminder, body: body))
+        }
+    }
+
+    /// Every day at the wird's time: its name as the title.
+    static func wirdRequest(_ reminder: WirdReminder, body: String) -> UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        content.title = reminder.name
+        content.body = body
+        content.sound = .default
+        content.userInfo = [wirdKey: reminder.wirdID]
+        var time = DateComponents()
+        time.hour = reminder.minute / 60
+        time.minute = reminder.minute % 60
+        let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
+        return UNNotificationRequest(identifier: wirdIdentifier(reminder.wirdID), content: content, trigger: trigger)
     }
 
     /// Pause between tries when iOS refuses to save just after "Allow" (shorter in unit tests).

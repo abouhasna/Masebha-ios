@@ -318,4 +318,66 @@ struct WirdStoreTests {
         try fixture.store.setTimerDelay(2500, forItem: item.id)
         #expect(try fixture.store.items(of: id)[0].timerDelayMs == 2500)
     }
+
+    // MARK: Reorder azkar (⋮ → Reorder azkar)
+
+    @Test func reorderingAzkarKeepsEachZikrsProgress() throws {
+        let fixture = try makeFixture()
+        let id = try fixture.store.add(wird(targets: [3, 1, 2]), now: now)
+        let items = try fixture.store.open(id, day: day1, carryOver: false, now: now)
+        _ = try tapAll(fixture, id, item: items[0], day: day1, times: 2)   // "Zikr 0": 2 of 3
+        _ = try tapAll(fixture, id, item: items[1], day: day1, times: 1)   // "Zikr 1": done
+
+        try fixture.store.reorderItems(of: id, [items[2].id, items[0].id, items[1].id])
+        let reordered = try fixture.store.items(of: id)
+        #expect(reordered.map(\.body) == ["Zikr 2", "Zikr 0", "Zikr 1"])
+        #expect(reordered.map(\.count) == [0, 2, 1])
+        #expect(reordered.map(\.status) == [.pending, .pending, .done])
+        #expect(try fixture.store.drafts(of: id).map(\.body) == ["Zikr 2", "Zikr 0", "Zikr 1"])   // the editor too
+        #expect(try day(fixture, id, day1)?.state == WirdDayState.started.rawValue)   // the day is untouched
+    }
+
+    @Test func reorderingAzkarNeedsExactlyThatWirdsAzkar() throws {
+        let fixture = try makeFixture()
+        let a = try fixture.store.add(wird("A", targets: [1, 1]), now: now)
+        let b = try fixture.store.add(wird("B", targets: [1]), now: now)
+        let ofA = try fixture.store.items(of: a).map(\.id)
+        let ofB = try fixture.store.items(of: b).map(\.id)
+        #expect(throws: WirdError.listChanged) { try fixture.store.reorderItems(of: a, [ofA[0]]) }
+        #expect(throws: WirdError.listChanged) { try fixture.store.reorderItems(of: a, [ofA[0], ofB[0]]) }
+        #expect(throws: WirdError.listChanged) { try fixture.store.reorderItems(of: a, [ofA[0], ofA[0]]) }
+        #expect(try fixture.store.items(of: a).map(\.id) == ofA)   // nothing changed
+        #expect(try fixture.store.items(of: b).map(\.id) == ofB)
+    }
+
+    // MARK: Wird reminders
+
+    @Test func aWirdReminderIsSavedListedAndRemoved() throws {
+        let fixture = try makeFixture()
+        let a = try fixture.store.add(wird("A"), now: now)
+        let b = try fixture.store.add(wird("B"), now: now)
+        #expect(try fixture.store.reminders().isEmpty)
+        #expect(try fixture.store.summaries(day: day1).map(\.reminderMinute) == [nil, nil])
+
+        try fixture.store.setReminder(8 * 60, for: b)
+        try fixture.store.setReminder(0, for: a)   // midnight is a valid time
+        #expect(try fixture.store.reminders() == [WirdReminder(wirdID: a, name: "A", minute: 0),
+                                                  WirdReminder(wirdID: b, name: "B", minute: 480)])
+        #expect(try fixture.store.summaries(day: day1).map(\.reminderMinute) == [0, 480])
+
+        try fixture.store.setReminder(nil, for: a)
+        #expect(try fixture.store.reminders().map(\.wirdID) == [b])
+    }
+
+    @Test func aWirdReminderNeedsAValidTimeAndAListedWird() throws {
+        let fixture = try makeFixture()
+        let id = try fixture.store.add(wird(), now: now)
+        #expect(throws: WirdError.invalidValue) { try fixture.store.setReminder(1440, for: id) }
+        #expect(throws: WirdError.invalidValue) { try fixture.store.setReminder(-1, for: id) }
+        #expect(throws: WirdError.notFound) { try fixture.store.setReminder(60, for: 999) }
+        try fixture.store.setReminder(1439, for: id)
+        try fixture.store.delete(id: id)
+        #expect(try fixture.store.reminders().isEmpty)   // deleting the wird removes its reminder
+        #expect(throws: WirdError.notFound) { try fixture.store.setReminder(60, for: id) }
+    }
 }

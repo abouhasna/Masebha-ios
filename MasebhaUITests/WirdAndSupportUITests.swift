@@ -94,6 +94,94 @@ final class WirdUITests: XCTestCase {
         app.goBack()
         XCTAssertEqual(app.wirdStatus("My Azkar"), "Not started")
     }
+
+    // MARK: Reorder azkar and daily reminder (⋮ menu, Android 2026-11-23)
+
+    @MainActor
+    func testReorderingAWirdsAzkarChangesItsOrder() throws {
+        let app = launchApp(LaunchOptions(supporter: true))
+        app.tab("Wird")
+        XCTAssertTrue(app.wirdCard("My Azkar").waitForExistence(timeout: 10))
+
+        // Cancel changes nothing.
+        app.wirdMenu("My Azkar", choose: "Reorder azkar")
+        let save = app.buttons["wird.reorder.save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        let rows = app.descendants(matching: .any).matching(identifier: "wird.reorder.row")
+        XCTAssertEqual(rows.firstMatch.label, "Subhan Allah")
+        app.buttons["wird.reorder.cancel"].tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+
+        // Drag the first zikr below the third, then save.
+        app.wirdMenu("My Azkar", choose: "Reorder azkar")
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        dragFirstRow(app, rows: rows, below: 2)
+        let newFirst = rows.firstMatch.label
+        XCTAssertNotEqual(newFirst, "Subhan Allah", "The zikr did not move")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+
+        // The wird now starts with the new first zikr.
+        app.openWird("My Azkar")
+        XCTAssertEqual(app.value("wird.session.position"), "1 / 7")
+        XCTAssertEqual(app.staticTexts["counter.dhikrText"].firstMatch.label, newFirst)
+    }
+
+    /// Drags the first row by its ≡ handle (or the row itself) below row `index`; tries twice.
+    @MainActor
+    private func dragFirstRow(_ app: XCUIApplication, rows: XCUIElementQuery, below index: Int) {
+        let before = rows.firstMatch.label
+        for _ in 0..<2 {
+            let handles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'"))
+            let start = handles.count > index ? handles.element(boundBy: 0) : rows.element(boundBy: 0)
+            let target = handles.count > index ? handles.element(boundBy: index) : rows.element(boundBy: index)
+            start.press(forDuration: 0.8, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.6)
+            if rows.firstMatch.label != before { return }
+        }
+    }
+
+    @MainActor
+    func testAWirdReminderIsSetShownInTheMenuAndTurnedOff() throws {
+        let app = launchApp(LaunchOptions(supporter: true))
+        app.tab("Wird")
+        XCTAssertTrue(app.wirdCard("My Azkar").waitForExistence(timeout: 10))
+
+        app.wirdMenu("My Azkar", choose: "Daily reminder")
+        let save = app.buttons["wird.reminder.save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["wird.reminder.off"].exists)   // nothing to turn off yet
+        save.tap()   // 08:00, the default time
+        app.allowSystemAlertIfShown()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 15), "The reminder was not saved")
+
+        // The menu shows the time; Turn off removes it.
+        app.wirdMenu("My Azkar", choose: "Daily reminder: 08:00")
+        let off = app.buttons["wird.reminder.off"]
+        XCTAssertTrue(off.waitForExistence(timeout: 5))
+        off.tap()
+        XCTAssertTrue(off.waitForNonExistence(timeout: 10))
+        app.wirdMenu("My Azkar", choose: "Daily reminder")
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["wird.reminder.off"].exists)
+        app.buttons["wird.reminder.cancel"].tap()
+    }
+
+    /// A tap on a wird's reminder opens that wird (simulated: a test cannot tap a real notification).
+    @MainActor
+    func testTappingAWirdReminderOpensThatWird() throws {
+        let app = launchApp(LaunchOptions(supporter: true, openWird: "أذكار المساء"))
+        XCTAssertTrue(app.element("counter.current").waitForExistence(timeout: 15), "The wird did not open")
+        XCTAssertEqual(app.value("wird.session.position"), "1 / 22")
+        app.goBack()
+        XCTAssertTrue(app.wirdCard("أذكار المساء").waitForExistence(timeout: 5))   // the Wird tab
+    }
+
+    @MainActor
+    func testAWirdReminderTappedAfterSupportEndedShowsTheSupportPage() throws {
+        let app = launchApp(LaunchOptions(openWird: "أذكار المساء"))
+        XCTAssertTrue(app.element("wird.becomeSupporter").waitForExistence(timeout: 15))
+        XCTAssertFalse(app.element("counter.current").exists)
+    }
 }
 
 /// Buying in the Simulator through Apple's local test store (StoreKit/Supporter.storekit).

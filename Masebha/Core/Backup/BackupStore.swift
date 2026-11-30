@@ -31,8 +31,19 @@ nonisolated final class BackupStore: Sendable {
                 WirdBackup.Day(wirdID: row["wirdId"], day: row["day"], state: row["state"], taps: row["taps"],
                                completedAt: row["completedAt"], lastActivityAt: row["lastActivityAt"])
             }
-            return (dhikr, WirdBackup(wirds: wirds, items: items, days: days))
+            return (dhikr, WirdBackup(wirds: wirds, items: items, days: days, reminders: try Self.reminders(db)))
         }
+    }
+
+    /// Wird id → reminder minute, for the listed wirds that have one.
+    private static func reminders(_ db: Database) throws -> [Int64: Int] {
+        var map: [Int64: Int] = [:]
+        for row in try Row.fetchAll(db, sql: """
+            SELECT id, reminderMinute FROM wird WHERE deleted = 0 AND reminderMinute IS NOT NULL
+            """) {
+            map[row["id"]] = row["reminderMinute"]
+        }
+        return map
     }
 
     /// Replaces the adhkar (their daily counts go too, like Android), and all wird data when the
@@ -48,6 +59,9 @@ nonisolated final class BackupStore: Sendable {
                                      item.lastOpenedAt.map(WirdStore.ms), item.timerDelayMs])
             }
             guard let wird else { return }
+            // A file without reminders (made before they existed) keeps the current ones, on the
+            // same wird ids (Android's rule).
+            let reminders = try wird.reminders ?? Self.reminders(db)
             try db.execute(sql: "DELETE FROM wirdDay")
             try db.execute(sql: "DELETE FROM wirdItem")
             try db.execute(sql: "DELETE FROM wird")
@@ -67,6 +81,11 @@ nonisolated final class BackupStore: Sendable {
                 try db.execute(sql: """
                     INSERT INTO wirdDay (wirdId, day, state, taps, completedAt, lastActivityAt) VALUES (?, ?, ?, ?, ?, ?)
                     """, arguments: [row.wirdID, row.day, row.state, row.taps, row.completedAt, row.lastActivityAt])
+            }
+            // A reminder whose wird is missing or deleted is skipped.
+            for (id, minute) in reminders {
+                try db.execute(sql: "UPDATE wird SET reminderMinute = ? WHERE id = ? AND deleted = 0",
+                               arguments: [minute, id])
             }
         }
     }

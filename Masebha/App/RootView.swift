@@ -24,11 +24,19 @@ struct RootView: View {
         }
         .task {
             await environment.refreshReminder()
+            await environment.refreshWirdReminders()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                Task { await environment.refreshReminder() }
+                Task {
+                    await environment.refreshReminder()
+                    await environment.refreshWirdReminders()
+                }
             }
+        }
+        .onChange(of: environment.entitlements.isSupporter) {
+            // Wird reminders are a supporter feature: removed from iOS when support ends, back with it.
+            Task { await environment.refreshWirdReminders() }
         }
     }
 }

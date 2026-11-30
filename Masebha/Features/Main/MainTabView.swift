@@ -29,6 +29,9 @@ struct MainTabView: View {
         }
         .tint(Color("TabSelected"))
         .modifier(LaunchPopupsPresenter())
+        .onChange(of: NotificationRouting.shared.wirdToOpen, initial: true) { _, wirdID in
+            if wirdID != nil { selection = .wird }   // a wird reminder was tapped: WirdTab opens it
+        }
     }
 }
 

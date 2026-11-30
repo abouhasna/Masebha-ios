@@ -49,6 +49,9 @@ nonisolated struct WirdBackup: Equatable, Sendable {
     var wirds: [Wird]
     var items: [Item]
     var days: [Day]
+    /// Each wird's daily reminder (wird id → minutes after midnight), Android's "reminders".
+    /// nil = the file has none (made before wird reminders): the current ones are kept.
+    var reminders: [Int64: Int]? = nil
 }
 
 nonisolated enum BackupError: Error, Equatable {
@@ -158,7 +161,22 @@ nonisolated enum BackupCodec {
             return .init(wirdID: wirdID, day: day, state: state, taps: taps,
                          completedAt: try row.int64("completed_at"), lastActivityAt: try row.int64("last_activity_at"))
         }
-        return WirdBackup(wirds: wirds, items: items, days: days)
+
+        // Android's rule: a numeric wird id and a time in 0 ..< 1440. Absent in older backups.
+        var reminders: [Int64: Int]?
+        if let value = object["reminders"], value != .null {
+            guard let map = value.object else { throw BackupError.invalid("wird.reminders") }
+            var found: [Int64: Int] = [:]
+            for (key, minuteValue) in map {
+                guard let id = Int64(key), id > 0, let minute = minuteValue.intOrNumericString,
+                      (0..<WirdReminder.minutesPerDay).contains(minute) else {
+                    throw BackupError.invalid("wird.reminders \(key)")
+                }
+                found[id] = minute
+            }
+            reminders = found
+        }
+        return WirdBackup(wirds: wirds, items: items, days: days, reminders: reminders)
     }
 
     /// "yyyy-MM-dd": days are compared as text, so the format must be exact.
@@ -192,7 +210,7 @@ nonisolated enum BackupCodec {
             root["colors"] = .object(colors.mapValues { .int($0) })
         }
         if let wird = file.wird {
-            root["wird"] = .object([
+            var section: [String: JSONValue] = [
                 "wirds": .array(wird.wirds.map { row in
                     .object(["_id": .int(row.id), "name": .string(row.name), "position": .int(Int64(row.position)),
                              "created_at": .int(row.createdAt), "last_opened_at": .int(row.lastOpenedAt),
@@ -209,7 +227,13 @@ nonisolated enum BackupCodec {
                              "taps": .int(Int64(row.taps)), "completed_at": .int(row.completedAt),
                              "last_activity_at": .int(row.lastActivityAt)])
                 }),
-            ])
+            ]
+            if let reminders = wird.reminders {
+                var map: [String: JSONValue] = [:]
+                for (id, minute) in reminders { map[String(id)] = .int(Int64(minute)) }
+                section["reminders"] = .object(map)
+            }
+            root["wird"] = .object(section)
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]

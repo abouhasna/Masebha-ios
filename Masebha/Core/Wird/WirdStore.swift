@@ -21,7 +21,7 @@ nonisolated final class WirdStore: Sendable {
     func summaries(day: String) throws -> [WirdSummary] {
         try writer.read { db in
             try Row.fetchAll(db, sql: """
-                SELECT w.id, w.name,
+                SELECT w.id, w.name, w.reminderMinute,
                        (SELECT COUNT(*) FROM wirdItem i WHERE i.wirdId = w.id) AS itemCount,
                        (SELECT COUNT(*) FROM wirdItem i WHERE i.wirdId = w.id AND i.status != 0) AS finished,
                        COALESCE(d.state, 0) AS state
@@ -31,7 +31,8 @@ nonisolated final class WirdStore: Sendable {
                 """, arguments: [day]).map { row in
                 WirdSummary(id: row["id"], name: row["name"], itemCount: row["itemCount"],
                             finishedCount: row["finished"],
-                            state: WirdDayState(rawValue: row["state"]) ?? .notStarted)
+                            state: WirdDayState(rawValue: row["state"]) ?? .notStarted,
+                            reminderMinute: row["reminderMinute"])
             }
         }
     }
@@ -108,7 +109,9 @@ nonisolated final class WirdStore: Sendable {
     /// its azkar (only current progress) are removed.
     func delete(id: Int64) throws {
         try writer.write { db in
-            try db.execute(sql: "UPDATE wird SET deleted = 1 WHERE id = ? AND deleted = 0", arguments: [id])
+            // Its reminder goes with it (iOS removes the notification at the next refresh).
+            try db.execute(sql: "UPDATE wird SET deleted = 1, reminderMinute = NULL WHERE id = ? AND deleted = 0",
+                           arguments: [id])
             guard db.changesCount == 1 else { throw WirdError.notFound }
             try db.execute(sql: "DELETE FROM wirdItem WHERE wirdId = ?", arguments: [id])
             try Self.renumber(db)
@@ -125,6 +128,42 @@ nonisolated final class WirdStore: Sendable {
             for (position, id) in orderedIDs.enumerated() {
                 try db.execute(sql: "UPDATE wird SET position = ? WHERE id = ?", arguments: [position, id])
             }
+        }
+    }
+
+    /// Saves a new order of one wird's azkar (⋮ → Reorder azkar). `orderedItemIDs` must contain
+    /// exactly its azkar. Progress belongs to each zikr, so today's progress is untouched.
+    func reorderItems(of wirdID: Int64, _ orderedItemIDs: [Int64]) throws {
+        try writer.write { db in
+            let current = try Int64.fetchAll(db, sql: "SELECT id FROM wirdItem WHERE wirdId = ?", arguments: [wirdID])
+            guard !current.isEmpty, current.count == orderedItemIDs.count, Set(current) == Set(orderedItemIDs) else {
+                throw WirdError.listChanged
+            }
+            for (position, itemID) in orderedItemIDs.enumerated() {
+                try db.execute(sql: "UPDATE wirdItem SET position = ? WHERE id = ? AND wirdId = ?",
+                               arguments: [position, itemID, wirdID])
+            }
+        }
+    }
+
+    // MARK: Reminders
+
+    /// Sets (minutes after midnight) or removes (nil) a wird's daily reminder.
+    func setReminder(_ minute: Int?, for id: Int64) throws {
+        if let minute, !(0..<WirdReminder.minutesPerDay).contains(minute) { throw WirdError.invalidValue }
+        try writer.write { db in
+            try db.execute(sql: "UPDATE wird SET reminderMinute = ? WHERE id = ? AND deleted = 0", arguments: [minute, id])
+            guard db.changesCount == 1 else { throw WirdError.notFound }
+        }
+    }
+
+    /// Every listed wird that has a reminder.
+    func reminders() throws -> [WirdReminder] {
+        try writer.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT id, name, reminderMinute FROM wird
+                WHERE deleted = 0 AND reminderMinute IS NOT NULL ORDER BY position, id
+                """).map { WirdReminder(wirdID: $0["id"], name: $0["name"], minute: $0["reminderMinute"]) }
         }
     }
 

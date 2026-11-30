@@ -27,6 +27,18 @@ struct WirdTab: View {
         .onChange(of: isSupporter) { _, supporter in
             if !supporter { path = [] }   // support ended while a wird was open: back to the locked page
         }
+        .onChange(of: NotificationRouting.shared.wirdToOpen, initial: true) { _, wirdID in
+            openFromReminder(wirdID)
+        }
+    }
+
+    /// A tapped wird reminder opens that wird (Android: openWirdFromReminder). For a deleted wird,
+    /// or after support ended, the tab just shows its page.
+    private func openFromReminder(_ wirdID: Int64?) {
+        guard let wirdID else { return }
+        NotificationRouting.shared.wirdToOpen = nil
+        guard environment.entitlements.isSupporter, (try? environment.wirdStore.name(of: wirdID)) != nil else { return }
+        path = [WirdRoute(wirdID: wirdID)]
     }
 }
 
