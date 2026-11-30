@@ -68,6 +68,10 @@ SPECS = {
                         ("Exclusive **themes**", "and beautiful fonts.", "For supporters")),
     "7-settings": (("كل تفصيل **كما تريد**", "اهتزاز، صوت، تذكير يومي، ونسخ احتياطي", None),
                    ("Every detail, **yours**", "Vibration, sound, a daily reminder and backup.", None)),
+    # iPhone only. The owner chose the Arabic power-saving screenshot for both languages (it is
+    # almost black; the tour's A20).
+    "8-dark-screen": (("شاشة **سوداء**", "لحفظ الطاقة وتجنّب الرياء", None),
+                      ("**Dark** screen", "Save battery and avoid riya.", None)),
 }
 
 
