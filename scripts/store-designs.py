@@ -79,8 +79,15 @@ def accent(text):
     return re.sub(r"\*\*(.+?)\*\*", r'<span class="acc">\1</span>', html.escape(text))
 
 
-def page(kind, lang, shot, title, subtitle, tag, hero):
-    (w, h), _, title_px, sub_px, top_px, (pad, outer, inner) = KINDS[kind]
+def device(shot, frame, height="100%"):
+    pad, outer, inner = frame
+    return (f'<div class="phone" style="height: {height}; padding: {pad}px; border-radius: {outer}px; align-self: center">'
+            f'<img src="{url(shot)}" style="border-radius: {inner}px"></div>')
+
+
+def page(kind, lang, shot, title, subtitle, tag, hero, devices=None):
+    (w, h), _, title_px, sub_px, top_px, frame = KINDS[kind]
+    devices = devices or device(shot, frame)
     rtl = lang == "ar"
     brand = "من تنفع" if rtl else "by Tanfaa"
     by = f'<div class="by"><span class="mark">{MARK}</span>{brand}</div>' if hero else ""
@@ -108,36 +115,73 @@ body {{ position: relative; display: flex; flex-direction: column; }}
        align-items: center; justify-content: center; gap: 14px; }}
 .mark {{ width: {int(sub_px * 1.08)}px; height: {int(sub_px * 1.08)}px; color: {ACCENT}; display: inline-flex; }}
 .mark svg {{ width: 100%; height: 100%; }}
-.wrap {{ position: relative; flex: 1; min-height: 0; display: flex; justify-content: center; padding: 80px 0 100px; }}
-.phone {{ height: 100%; box-sizing: border-box; padding: {pad}px; border-radius: {outer}px; background: #151816;
+.wrap {{ position: relative; flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-start;
+         gap: 120px; padding: 80px 0 100px; }}
+.phone {{ box-sizing: border-box; background: #151816;
           box-shadow: inset 0 0 0 3px #2B302C, 0 0 0 2px #050605, 0 50px 120px rgba(0,0,0,.65), 0 0 160px rgba(25,209,106,.12); }}
-.phone img {{ display: block; height: 100%; width: auto; border-radius: {inner}px; }}
+.phone img {{ display: block; height: 100%; width: auto; }}
 </style></head><body>
 {PATTERN}<div class="glow"></div>
 <div class="top"><div class="title">{accent(title)}</div><div class="sub">{html.escape(subtitle)}</div>{tg}{by}</div>
-<div class="wrap"><div class="phone"><img src="{url(shot)}"></div></div>
+<div class="wrap">{devices}</div>
 </body></html>"""
 
 
+# The unfolded Duo's counter says what the big screen brings.
+OVERRIDES = {
+    "duo-unfolded": {
+        "2-counter": (("شاشة أكبر، **حلقة أكبر**", "اضغط في أي مكان للتسبيح", None),
+                      ("Bigger screen, **bigger ring**", "Tap anywhere to count.", None)),
+    },
+}
+
+# The folded and unfolded screens side by side, on the same count (kept while folding: DuoFoldTests).
+PAIR = (("اطوِه أو افتحه، **يبقى عدّك**", "الذكر نفسه والأرقام نفسها على الشاشتين"),
+        ("Fold or unfold, **your count stays**", "Same dhikr, same numbers, on both screens."))
+
+
+def render(page_html, path_stem, w, h):
+    with open(path_stem + ".html", "w", encoding="utf-8") as f:
+        f.write(page_html)
+    subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
+                    "--force-device-scale-factor=1", f"--window-size={w},{h}", f"--screenshot={path_stem}.png",
+                    url(path_stem + ".html")],
+                   check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    return Image.open(path_stem + ".png").convert("RGB")
+
+
+def pair(folded, unfolded, out, name="fold-unfold"):
+    """Usage: store-designs.py duo-pair <plain duo-folded dir> <plain duo-unfolded dir> <out dir>"""
+    (w, h) = KINDS["duo-unfolded"][0]
+    work = tempfile.mkdtemp(prefix="store-designs-")
+    for lang, (title, subtitle) in zip(("ar", "en"), PAIR):
+        shots = [device(os.path.join(folded, lang, "2-counter.png"), KINDS["duo-folded"][5], "1220px"),
+                 device(os.path.join(unfolded, lang, "2-counter.png"), KINDS["duo-unfolded"][5], "1220px")]
+        image = render(page("duo-unfolded", lang, None, title, subtitle, None, False, devices="".join(shots)),
+                       os.path.join(work, lang), w, h)
+        folder = os.path.join(out, "duo-pair", lang)
+        os.makedirs(folder, exist_ok=True)
+        image.save(os.path.join(folder, name + ".png"), optimize=True)
+        print("duo-pair", lang, image.size)
+
+
 def main():
+    if sys.argv[1] == "duo-pair":
+        pair(sys.argv[2], sys.argv[3], sys.argv[4])
+        return
     kind, screens, out = sys.argv[1], sys.argv[2], sys.argv[3]
     (w, h), outputs = KINDS[kind][0], KINDS[kind][1]
     work = tempfile.mkdtemp(prefix="store-designs-")
     for lang in ("ar", "en"):
         for index, (name, (ar, en)) in enumerate(SPECS.items()):
+            ar, en = OVERRIDES.get(kind, {}).get(name, (ar, en))
             title, subtitle, tag = ar if lang == "ar" else en
             shot = os.path.join(screens, lang, name + ".png")
             if not os.path.exists(shot):
                 print("missing", shot)
                 continue
-            page_path = os.path.join(work, f"{lang}-{name}.html")
-            with open(page_path, "w", encoding="utf-8") as f:
-                f.write(page(kind, lang, shot, title, subtitle, tag, hero=index == 0))
-            png = os.path.join(work, f"{lang}-{name}.png")
-            subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
-                            "--force-device-scale-factor=1", f"--window-size={w},{h}", f"--screenshot={png}", url(page_path)],
-                           check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
-            image = Image.open(png).convert("RGB")
+            image = render(page(kind, lang, shot, title, subtitle, tag, hero=index == 0),
+                           os.path.join(work, f"{lang}-{name}"), w, h)
             for size, dims in outputs.items():
                 folder = os.path.join(out, size, lang)
                 os.makedirs(folder, exist_ok=True)
