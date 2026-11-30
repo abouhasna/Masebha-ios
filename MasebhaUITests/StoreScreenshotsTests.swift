@@ -53,6 +53,13 @@ final class StoreScreenshotsTests: XCTestCase {
         XCTAssertTrue(app.element("counter.today").waitForExistence(timeout: 5))
         screenshot(app, "\(t.language)-2-counter")
 
+        // Power saving: the black screen (also hides what you are doing from others).
+        app.buttons["counter.power"].tap()
+        XCTAssertTrue(app.element("counter.powerClose").waitForExistence(timeout: 5))
+        sleep(1)
+        screenshot(app, "\(t.language)-8-dark-screen")
+        app.element("counter.powerClose").tap()
+
         // Auto-Count: the "tap 4 times at your pace" screen.
         app.buttons["counter.more"].tap()
         app.tapItem(t.editTimer)
