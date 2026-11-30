@@ -40,7 +40,19 @@ final class FakeNotificationCenter: NotificationCenterClient {
         return grantOnRequest
     }
 
-    func add(_ request: UNNotificationRequest) async throws { requests[request.identifier] = request }
+    /// iOS refuses this many saves first ("Source is not authorized", just after Allow).
+    var refusedSaves = 0
+    var saveAttempts = 0
+
+    func add(_ request: UNNotificationRequest) async throws {
+        saveAttempts += 1
+        if refusedSaves > 0 {
+            refusedSaves -= 1
+            throw NSError(domain: "UNErrorDomain", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "Source is not authorized"])
+        }
+        requests[request.identifier] = request
+    }
 
     func removePendingRequests(withIdentifiers identifiers: [String]) {
         for id in identifiers { requests[id] = nil }
@@ -111,6 +123,36 @@ struct ReminderSchedulerTests {
         let scheduler = ReminderScheduler(center: center)
         #expect(await scheduler.apply(enabled: true, title: "T", body: "B", hour: 8, minute: 0) == .notAllowed)
         #expect(center.requests.isEmpty)
+    }
+
+    /// Seen on the iOS 27 Simulator: "Allow" tapped, then iOS refused the save for a moment.
+    @Test func justAfterAllowARefusedSaveIsTriedAgain() async {
+        let center = FakeNotificationCenter(status: .notDetermined)
+        center.refusedSaves = 2
+        let scheduler = ReminderScheduler(center: center)
+        scheduler.retryPause = .zero
+        #expect(await scheduler.apply(enabled: true, title: "T", body: "B", hour: 8, minute: 0) == .scheduled(hour: 8, minute: 0))
+        #expect(center.saveAttempts == 3)
+        #expect(center.requests.count == 1)
+    }
+
+    @Test func aSaveThatIOSKeepsRefusingIsReportedAfterAFewTries() async {
+        let center = FakeNotificationCenter(status: .notDetermined)
+        center.refusedSaves = 100
+        let scheduler = ReminderScheduler(center: center)
+        scheduler.retryPause = .zero
+        #expect(await scheduler.apply(enabled: true, title: "T", body: "B", hour: 8, minute: 0) == .notAllowed)
+        #expect(center.saveAttempts == 8)
+        #expect(center.requests.isEmpty)
+    }
+
+    @Test func aRefusedSaveIsNotRetriedWhenPermissionWasGivenEarlier() async {
+        let center = FakeNotificationCenter(status: .authorized)
+        center.refusedSaves = 1
+        let scheduler = ReminderScheduler(center: center)
+        scheduler.retryPause = .zero
+        #expect(await scheduler.apply(enabled: true, title: "T", body: "B", hour: 8, minute: 0) == .notAllowed)
+        #expect(center.saveAttempts == 1)
     }
 
     @Test func afterAllowAnOutOfDateNotDecidedReadingStillCountsAsAllowed() async {

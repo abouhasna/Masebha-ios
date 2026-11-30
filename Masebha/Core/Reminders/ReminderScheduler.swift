@@ -79,6 +79,7 @@ final class ReminderScheduler {
             return .off
         }
         var status = await authorization()
+        var justAllowed = false
         if status == .notDetermined {
             // iOS's own answer to the question counts, not a second reading of the setting right
             // after it (on the iOS 27 Simulator, "Allow" was tapped and the reminder was still
@@ -87,6 +88,7 @@ final class ReminderScheduler {
             note("asked: \(allowed)")
             if allowed {
                 allowedThisSession = true
+                justAllowed = true
                 status = .authorized
             } else {
                 status = await authorization()
@@ -98,12 +100,33 @@ final class ReminderScheduler {
             return .notAllowed
         }
         do {
-            try await center.add(Self.request(title: title, body: body, hour: hour, minute: minute))
+            try await add(Self.request(title: title, body: body, hour: hour, minute: minute), justAllowed: justAllowed)
             note("apply: scheduled")
             return .scheduled(hour: hour, minute: minute)
         } catch {
             note("apply: add failed \(error.localizedDescription)")
             return .notAllowed
+        }
+    }
+
+    /// Pause between tries when iOS refuses to save just after "Allow" (shorter in unit tests).
+    var retryPause: Duration = .milliseconds(400)
+
+    /// Right after the user tapped "Allow", iOS can still refuse to save the reminder for a moment
+    /// ("Source is not authorized", seen on the iOS 27 Simulator: the reminder was left unsaved).
+    /// Then the save is tried again, for about 3 seconds, before giving up. Any other save is tried once.
+    private func add(_ request: UNNotificationRequest, justAllowed: Bool) async throws {
+        var failures = 0
+        while true {
+            do {
+                try await center.add(request)
+                return
+            } catch {
+                failures += 1
+                note("add failed (\(failures)): \(error.localizedDescription)")
+                guard justAllowed, failures < 8 else { throw error }
+                try? await Task.sleep(for: retryPause)
+            }
         }
     }
 

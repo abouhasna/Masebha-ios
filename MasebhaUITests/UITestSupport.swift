@@ -314,8 +314,14 @@ extension XCUIApplication {
         }
         XCTAssertTrue(row.exists, "Switch \(identifier) not found")
         if isOn(row) == on { return }
-        let inner = row.switches.firstMatch
-        (inner.exists ? inner : row).tap()
+        // A tap while the list still glides after a swipe only stops the list (seen on CI): let it
+        // come to rest first, and tap once more if the switch has not changed after 2 seconds.
+        sleep(1)
+        for _ in 0..<2 where isOn(row) != on {
+            let inner = row.switches.firstMatch
+            (inner.exists ? inner : row).tap()
+            for _ in 0..<10 where isOn(row) != on { usleep(200_000) }
+        }
         XCTAssertEqual(isOn(row), on, "Switch \(identifier) did not change")
     }
 
