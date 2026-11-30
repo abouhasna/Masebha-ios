@@ -47,9 +47,29 @@ final class ReminderScheduler {
     static let identifier = "daily-reminder"
 
     private let center: NotificationCenterClient
+    /// The user answered "Allow" to iOS's question while the app was open.
+    private var allowedThisSession = false
 
     init(center: NotificationCenterClient = LiveNotificationCenter()) {
         self.center = center
+    }
+
+    #if DEBUG
+    /// The last steps taken, shown to UI tests on the reminder screen (debug builds only).
+    private(set) var trace: [String] = []
+    private func note(_ step: String) { trace = Array((trace + [step]).suffix(12)) }
+    #else
+    private func note(_ step: String) {}
+    #endif
+
+    /// iOS's permission for notifications. After the user tapped "Allow", a reading of "not decided
+    /// yet" is out of date (the answer cannot go back to undecided; on the iOS 27 Simulator the
+    /// setting was read that way just after "Allow"), so it counts as allowed. A later "denied"
+    /// (turned off in the iPhone's Settings) is still reported as it is.
+    private func authorization() async -> UNAuthorizationStatus {
+        let status = await center.authorizationStatus()
+        note("read \(status.rawValue)")
+        return status == .notDetermined && allowedThisSession ? .authorized : status
     }
 
     /// Saves the reminder with iOS. Asks for notification permission the first time it is enabled.
@@ -58,25 +78,31 @@ final class ReminderScheduler {
             center.removePendingRequests(withIdentifiers: [Self.identifier])
             return .off
         }
-        var status = await center.authorizationStatus()
+        var status = await authorization()
         if status == .notDetermined {
             // iOS's own answer to the question counts, not a second reading of the setting right
             // after it (on the iOS 27 Simulator, "Allow" was tapped and the reminder was still
             // reported as not allowed and left unsaved).
-            if await center.requestAuthorization() {
+            let allowed = await center.requestAuthorization()
+            note("asked: \(allowed)")
+            if allowed {
+                allowedThisSession = true
                 status = .authorized
             } else {
-                status = await center.authorizationStatus()
+                status = await authorization()
             }
         }
         guard Self.isAllowed(status) else {
             center.removePendingRequests(withIdentifiers: [Self.identifier])
+            note("apply: not allowed")
             return .notAllowed
         }
         do {
             try await center.add(Self.request(title: title, body: body, hour: hour, minute: minute))
+            note("apply: scheduled")
             return .scheduled(hour: hour, minute: minute)
         } catch {
+            note("apply: add failed \(error.localizedDescription)")
             return .notAllowed
         }
     }
@@ -88,7 +114,10 @@ final class ReminderScheduler {
             center.removePendingRequests(withIdentifiers: [Self.identifier])
             return .off
         }
-        guard Self.isAllowed(await center.authorizationStatus()) else { return .notAllowed }
+        guard Self.isAllowed(await authorization()) else {
+            note("refresh: not allowed")
+            return .notAllowed
+        }
         try? await center.add(Self.request(title: title, body: body, hour: hour, minute: minute))
         return await status(enabled: true)
     }
@@ -96,10 +125,11 @@ final class ReminderScheduler {
     /// The real state, read back from iOS.
     func status(enabled: Bool) async -> ReminderStatus {
         guard enabled else { return .off }
-        guard Self.isAllowed(await center.authorizationStatus()) else { return .notAllowed }
+        guard Self.isAllowed(await authorization()) else { return .notAllowed }
         guard let request = await center.pendingRequest(withIdentifier: Self.identifier),
               let trigger = request.trigger as? UNCalendarNotificationTrigger,
               let hour = trigger.dateComponents.hour, let minute = trigger.dateComponents.minute else {
+            note("status: no pending reminder")
             return .notAllowed
         }
         return .scheduled(hour: hour, minute: minute)

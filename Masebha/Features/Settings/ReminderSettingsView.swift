@@ -39,6 +39,10 @@ struct ReminderSettingsView: View {
                 Text(statusText)
                     .appFont(14, .regular)
                     .accessibilityIdentifier("reminder.status")
+                #if DEBUG
+                    // What the reminder did, step by step (shown when the reminder UI test fails).
+                    .accessibilityValue(environment.reminders.trace.joined(separator: " | "))
+                #endif
             }
 
             Section {

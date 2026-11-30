@@ -113,6 +113,19 @@ struct ReminderSchedulerTests {
         #expect(center.requests.isEmpty)
     }
 
+    @Test func afterAllowAnOutOfDateNotDecidedReadingStillCountsAsAllowed() async {
+        let center = FakeNotificationCenter(status: .notDetermined)
+        center.statusUpdatesLate = true   // iOS keeps reporting "not determined" after Allow
+        let scheduler = ReminderScheduler(center: center)
+        #expect(await scheduler.apply(enabled: true, title: "T", body: "B", hour: 8, minute: 0) == .scheduled(hour: 8, minute: 0))
+        #expect(await scheduler.refresh(enabled: true, title: "T", body: "B", hour: 8, minute: 0) == .scheduled(hour: 8, minute: 0))
+        #expect(await scheduler.status(enabled: true) == .scheduled(hour: 8, minute: 0))
+        // Turned off later in the iPhone's Settings: reported as it is.
+        center.status = .denied
+        #expect(await scheduler.status(enabled: true) == .notAllowed)
+        #expect(center.permissionRequests == 1)
+    }
+
     @Test func launchRefreshNeverAsksForPermission() async {
         let center = FakeNotificationCenter(status: .notDetermined)
         let scheduler = ReminderScheduler(center: center)
