@@ -5,7 +5,7 @@
 # shaping). Runs locally, not on CI.
 #
 # Usage: py -I scripts/store-designs.py <kind> <plain screenshots dir with ar/ and en/> <out dir>
-#   kind iphone:       iphone-6.9 (1320 × 2868) and iphone-6.3 (1206 × 2622)
+#   kind iphone:       iphone-6.3 (1206 × 2622), the size the owner uploads
 #   kind duo-folded:   the Duo's outer screen (1398 × 2034)
 #   kind duo-unfolded: the Duo's inner screen (2853 × 2007); the plain shots must already be upright
 #                      (the run captures it turned on its side and 1 px short: rotate and resize first)
@@ -25,7 +25,8 @@ EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 # kind: canvas, outputs, title px, subtitle px, top padding, (frame padding, outer radius, inner radius).
 KINDS = {
-    "iphone": ((1320, 2868), {"iphone-6.9": (1320, 2868), "iphone-6.3": (1206, 2622)}, 120, 52, 200, (22, 156, 134)),
+    # Drawn at 6.9" size, saved at the 6.3" size the owner uploads.
+    "iphone": ((1320, 2868), {"iphone-6.3": (1206, 2622)}, 120, 52, 200, (22, 156, 134)),
     "duo-folded": ((1398, 2034), {"duo-folded": (1398, 2034)}, 104, 48, 120, (20, 110, 92)),
     "duo-unfolded": ((2853, 2007), {"duo-unfolded": (2853, 2007)}, 112, 54, 110, (22, 92, 72)),
 }
