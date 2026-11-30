@@ -1,12 +1,15 @@
 # Builds the designed App Store screenshots from the plain ones, in the style of tanfaa.com: a dark
 # background with the site's Islamic lattice and a soft green glow, a white IBM Plex title with one
-# word in green, a calm subtitle, and the real screenshot in an iPhone frame. The first image also
-# carries the app icon and "by Tanfaa". Rendered as HTML pages by Edge headless (on Windows; Arabic
-# needs Edge's text shaping). Runs locally, not on CI.
+# word in green, a calm subtitle, and the real screenshot in a device frame. The first image also
+# carries "by Tanfaa". Rendered as HTML pages by Edge headless (on Windows; Arabic needs Edge's text
+# shaping). Runs locally, not on CI.
 #
-# Usage: py -I scripts/store-designs.py <plain screenshots dir with ar/ and en/> <out dir>
-#   e.g. py -I scripts/store-designs.py app-store-screenshots/iphone-6.9 app-store-screenshots/designed
-# Writes <out>/iphone-6.9/<lang>/*.png (1320 × 2868) and <out>/iphone-6.3/<lang>/*.png (1206 × 2622).
+# Usage: py -I scripts/store-designs.py <kind> <plain screenshots dir with ar/ and en/> <out dir>
+#   kind iphone:       iphone-6.9 (1320 × 2868) and iphone-6.3 (1206 × 2622)
+#   kind duo-folded:   the Duo's outer screen (1398 × 2034)
+#   kind duo-unfolded: the Duo's inner screen (2853 × 2007); the plain shots must already be upright
+#                      (the run captures it turned on its side and 1 px short: rotate and resize first)
+# e.g. py -I scripts/store-designs.py iphone app-store-screenshots/iphone-6.9 app-store-screenshots/designed
 import html
 import os
 import re
@@ -18,10 +21,14 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONTS = os.path.join(ROOT, "Masebha", "Resources", "Fonts")
-ICON = os.path.join(ROOT, "Masebha", "Resources", "Assets.xcassets", "AppIcon.appiconset", "AppIcon-1024.png")
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-W, H = 1320, 2868
-SIZES = {"iphone-6.9": (1320, 2868), "iphone-6.3": (1206, 2622)}
+
+# kind: canvas, outputs, title px, subtitle px, top padding, (frame padding, outer radius, inner radius).
+KINDS = {
+    "iphone": ((1320, 2868), {"iphone-6.9": (1320, 2868), "iphone-6.3": (1206, 2622)}, 120, 52, 200, (22, 156, 134)),
+    "duo-folded": ((1398, 2034), {"duo-folded": (1398, 2034)}, 104, 48, 120, (20, 110, 92)),
+    "duo-unfolded": ((2853, 2007), {"duo-unfolded": (2853, 2007)}, 112, 54, 110, (22, 92, 72)),
+}
 
 BG = "#0B0F0D"
 ACCENT = "#19D16A"
@@ -71,47 +78,49 @@ def accent(text):
     return re.sub(r"\*\*(.+?)\*\*", r'<span class="acc">\1</span>', html.escape(text))
 
 
-def page(lang, shot, title, subtitle, tag, hero):
+def page(kind, lang, shot, title, subtitle, tag, hero):
+    (w, h), _, title_px, sub_px, top_px, (pad, outer, inner) = KINDS[kind]
     rtl = lang == "ar"
     brand = "من تنفع" if rtl else "by Tanfaa"
-    icon = f'<img class="icon" src="{url(ICON)}">' if hero else ""
     by = f'<div class="by"><span class="mark">{MARK}</span>{brand}</div>' if hero else ""
     tg = f'<div class="tag">{html.escape(tag)}</div>' if tag else ""
+    glow = int(max(w, h) * 0.6)
     return f"""<!doctype html><html lang="{lang}" dir="{'rtl' if rtl else 'ltr'}"><head><meta charset="utf-8"><style>
 @font-face {{ font-family: P; src: url('{url(os.path.join(FONTS, "ibmplexsansarabic_bold.ttf"))}'); font-weight: 700; }}
 @font-face {{ font-family: P; src: url('{url(os.path.join(FONTS, "ibmplexsansarabic_regular.ttf"))}'); font-weight: 400; }}
 @font-face {{ font-family: P; src: url('{url(os.path.join(FONTS, "ibmplexsansarabic_medium.ttf"))}'); font-weight: 500; }}
-html, body {{ margin: 0; width: {W}px; height: {H}px; overflow: hidden; background: {BG}; font-family: P; }}
+html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; background: {BG}; font-family: P; }}
 body {{ position: relative; display: flex; flex-direction: column; }}
 .pattern {{ position: absolute; inset: 0; color: {ACCENT}; opacity: .07;
             -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,.5) 35%, transparent 70%); }}
-.glow {{ position: absolute; left: 50%; top: 62%; width: 1700px; height: 1700px; transform: translate(-50%, -50%);
+.glow {{ position: absolute; left: 50%; top: 62%; width: {glow}px; height: {glow}px; transform: translate(-50%, -50%);
          background: radial-gradient(circle, rgba(25,209,106,.22) 0%, rgba(25,209,106,.08) 38%, transparent 66%); }}
-.top {{ position: relative; padding: {170 if hero else 210}px 96px 0; text-align: center; }}
-.icon {{ width: 168px; height: 168px; border-radius: 38px; display: block; margin: 0 auto 46px;
-         box-shadow: 0 0 0 2px rgba(255,255,255,.06), 0 20px 50px rgba(0,0,0,.5); }}
-.title {{ color: {TITLE}; font-weight: 700; font-size: {124 if rtl else 116}px; line-height: 1.18; letter-spacing: {0 if rtl else -1}px; }}
+.top {{ position: relative; padding: {top_px}px 96px 0; text-align: center; }}
+.title {{ color: {TITLE}; font-weight: 700; font-size: {title_px + (4 if rtl else 0)}px; line-height: 1.18;
+          letter-spacing: {0 if rtl else -1}px; }}
 .acc {{ color: {ACCENT}; }}
-.sub {{ color: {SUB}; font-weight: 400; font-size: 52px; line-height: 1.45; margin-top: 30px; }}
-.tag {{ display: inline-block; margin-top: 34px; padding: 6px 34px 12px; border-radius: 60px; font-weight: 500;
-        font-size: 42px; color: {ACCENT}; background: rgba(25,209,106,.10); border: 2px solid rgba(25,209,106,.45); }}
-.by {{ margin-top: 34px; color: {MUTED}; font-size: 40px; font-weight: 500; display: flex; align-items: center;
-       justify-content: center; gap: 14px; }}
-.mark {{ width: 56px; height: 56px; color: {ACCENT}; display: inline-flex; }}
+.sub {{ color: {SUB}; font-weight: 400; font-size: {sub_px}px; line-height: 1.45; margin-top: 24px; }}
+.tag {{ display: inline-block; margin-top: 28px; padding: 6px 34px 12px; border-radius: 60px; font-weight: 500;
+        font-size: {int(sub_px * 0.8)}px; color: {ACCENT}; background: rgba(25,209,106,.10);
+        border: 2px solid rgba(25,209,106,.45); }}
+.by {{ margin-top: 28px; color: {MUTED}; font-size: {int(sub_px * 0.78)}px; font-weight: 500; display: flex;
+       align-items: center; justify-content: center; gap: 14px; }}
+.mark {{ width: {int(sub_px * 1.08)}px; height: {int(sub_px * 1.08)}px; color: {ACCENT}; display: inline-flex; }}
 .mark svg {{ width: 100%; height: 100%; }}
-.wrap {{ position: relative; flex: 1; display: flex; justify-content: center; align-items: flex-start; padding-top: 90px; }}
-.phone {{ flex: none; width: 1010px; border-radius: 156px; padding: 22px; background: #151816;
+.wrap {{ position: relative; flex: 1; min-height: 0; display: flex; justify-content: center; padding: 80px 0 100px; }}
+.phone {{ height: 100%; box-sizing: border-box; padding: {pad}px; border-radius: {outer}px; background: #151816;
           box-shadow: inset 0 0 0 3px #2B302C, 0 0 0 2px #050605, 0 50px 120px rgba(0,0,0,.65), 0 0 160px rgba(25,209,106,.12); }}
-.phone img {{ display: block; width: 100%; border-radius: 134px; }}
+.phone img {{ display: block; height: 100%; width: auto; border-radius: {inner}px; }}
 </style></head><body>
 {PATTERN}<div class="glow"></div>
-<div class="top">{icon}<div class="title">{accent(title)}</div><div class="sub">{html.escape(subtitle)}</div>{tg}{by}</div>
+<div class="top"><div class="title">{accent(title)}</div><div class="sub">{html.escape(subtitle)}</div>{tg}{by}</div>
 <div class="wrap"><div class="phone"><img src="{url(shot)}"></div></div>
 </body></html>"""
 
 
 def main():
-    screens, out = sys.argv[1], sys.argv[2]
+    kind, screens, out = sys.argv[1], sys.argv[2], sys.argv[3]
+    (w, h), outputs = KINDS[kind][0], KINDS[kind][1]
     work = tempfile.mkdtemp(prefix="store-designs-")
     for lang in ("ar", "en"):
         for index, (name, (ar, en)) in enumerate(SPECS.items()):
@@ -122,18 +131,18 @@ def main():
                 continue
             page_path = os.path.join(work, f"{lang}-{name}.html")
             with open(page_path, "w", encoding="utf-8") as f:
-                f.write(page(lang, shot, title, subtitle, tag, hero=index == 0))
+                f.write(page(kind, lang, shot, title, subtitle, tag, hero=index == 0))
             png = os.path.join(work, f"{lang}-{name}.png")
             subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
-                            "--force-device-scale-factor=1", f"--window-size={W},{H}", f"--screenshot={png}", url(page_path)],
+                            "--force-device-scale-factor=1", f"--window-size={w},{h}", f"--screenshot={png}", url(page_path)],
                            check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
             image = Image.open(png).convert("RGB")
-            for size, dims in SIZES.items():
+            for size, dims in outputs.items():
                 folder = os.path.join(out, size, lang)
                 os.makedirs(folder, exist_ok=True)
                 (image if image.size == dims else image.resize(dims, Image.LANCZOS)).save(
                     os.path.join(folder, name + ".png"), optimize=True)
-            print(lang, name, image.size)
+            print(kind, lang, name, image.size)
 
 
 if __name__ == "__main__":
