@@ -1,78 +1,140 @@
-# Builds the designed App Store screenshots (the owner's Play Store style: grey background, green
-# title, highlighted words, the phone below) from the plain ones, by rendering HTML pages with Edge
-# headless (on Windows; Arabic needs Edge's text shaping). Runs locally, not on CI.
-# Usage: py -I scripts/store-designs.py app-store-screenshots/iphone-6.9 Masebha/Resources/Fonts <out dir>
-import os, subprocess, sys, html
+# Builds the designed App Store screenshots from the plain ones, in the style of tanfaa.com: a dark
+# background with the site's Islamic lattice and a soft green glow, a white IBM Plex title with one
+# word in green, a calm subtitle, and the real screenshot in an iPhone frame. The first image also
+# carries the app icon and "by Tanfaa". Rendered as HTML pages by Edge headless (on Windows; Arabic
+# needs Edge's text shaping). Runs locally, not on CI.
+#
+# Usage: py -I scripts/store-designs.py <plain screenshots dir with ar/ and en/> <out dir>
+#   e.g. py -I scripts/store-designs.py app-store-screenshots/iphone-6.9 app-store-screenshots/designed
+# Writes <out>/iphone-6.9/<lang>/*.png (1320 × 2868) and <out>/iphone-6.3/<lang>/*.png (1206 × 2622).
+import html
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
 from PIL import Image
 
-screens, fonts, out = sys.argv[1:4]
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FONTS = os.path.join(ROOT, "Masebha", "Resources", "Fonts")
+ICON = os.path.join(ROOT, "Masebha", "Resources", "Assets.xcassets", "AppIcon.appiconset", "AppIcon-1024.png")
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 W, H = 1320, 2868
-GREEN = "#1A8000"
-BG = "#EAE5E5"
+SIZES = {"iphone-6.9": (1320, 2868), "iphone-6.3": (1206, 2622)}
 
-# name: (ar title lines, ar highlight, ar tag), (en ...)
+BG = "#0B0F0D"
+ACCENT = "#19D16A"
+TITLE = "#E8EFE9"
+SUB = "#A3B4AA"
+MUTED = "#8C9B92"
+
+# The Tanfaa mark (the bowl of ت with a seedling), as on tanfaa.com.
+MARK = ('<svg viewBox="0 0 100 100" fill="currentColor"><g transform="translate(-0.5 -5)">'
+        '<path d="M12 46C17 68 33 80 51 80C70 80 85 66 89 33C82 57 69 67 51 67C35 67 21 60 12 46Z"/>'
+        '<path d="M0 0Q7.5-10 0-23Q-7.5-10 0 0Z" transform="translate(55 54) rotate(-20) scale(1.12)"/>'
+        '<path d="M0 0Q7.5-10 0-23Q-7.5-10 0 0Z" transform="translate(55 54) rotate(48) scale(.86)"/>'
+        '<rect x="53.3" y="52" width="3.4" height="16" rx="1.7"/></g></svg>')
+
+# The site's lattice: eight-pointed stars joined by lines, small diamonds between (72-unit tile).
+PATTERN = ('<svg class="pattern" width="100%" height="100%"><defs><pattern id="p" width="144" height="144" '
+           'patternUnits="userSpaceOnUse"><g fill="none" stroke="currentColor" stroke-width="2" transform="scale(2)">'
+           '<rect x="21" y="21" width="30" height="30"/><rect x="21" y="21" width="30" height="30" transform="rotate(45 36 36)"/>'
+           '<path d="M36 0v14.8M36 57.2V72M0 36h14.8M57.2 36H72"/>'
+           '<path d="M0 -6l6 6-6 6-6-6z"/><path d="M72 -6l6 6-6 6-6-6z"/><path d="M0 66l6 6-6 6-6-6z"/><path d="M72 66l6 6-6 6-6-6z"/>'
+           '</g></pattern></defs><rect width="100%" height="100%" fill="url(#p)"/></svg>')
+
+# name: (Arabic, English); each (title with **accent**, subtitle, supporter tag or None).
 SPECS = {
-    "1-list": ((["كل أذكارك", "في مكان واحد"], "أضف • عدّل • رتّب", None),
-               (["All your adhkar", "in one place"], "Add • Edit • Reorder", None)),
-    "2-counter": ((["اضغط في أي مكان", "على الشاشة"], None, None),
-                  (["Tap Anywhere", "to Count"], None, None)),
-    "3-auto-count": ((["تسبيح تلقائي"], "بدون الحاجة للنقر على الشاشة", None),
-                     (["Auto-Count"], "without tapping the screen", None)),
-    "4-wird": ((["وردك اليومي"], "أذكار الصباح والمساء وغيرها", "للداعمين"),
-               (["Your Daily Wird"], "morning, evening adhkar and more", "For supporters")),
-    "5-themes": ((["اجعله على ذوقك"], "ثيمات وألوان وخطوط", None),
-                 (["Make it YOURS"], "themes, colors and fonts", None)),
-    "6-theme-counter": ((["ثيمات وخطوط مميزة"], "للداعمين", None),
-                        (["Exclusive themes", "& fonts"], "for supporters", None)),
-    "7-settings": ((["إعدادات متنوعة"], "اهتزاز، صوت، تذكير يومي|ونسخ احتياطي", None),
-                   (["Many settings"], "vibration, sound, reminder, backup", None)),
+    "1-list": (("سبّح **بهدوء**.", "مسبحة إلكترونية مجانية، بلا إعلانات", None),
+               ("Dhikr, **calmly**.", "A free tasbeeh counter. No ads.", None)),
+    "2-counter": (("اضغط **في أي مكان**", "يحسب لك الدورات والمجموع وعدد اليوم", None),
+                  ("Tap **anywhere**", "Loops, totals and today's count, kept for you.", None)),
+    "3-auto-count": (("تسبيح **تلقائي**", "يعدّ عنك بالسرعة التي تختارها", None),
+                     ("**Auto**-Count", "It counts for you, at your own pace.", None)),
+    "4-wird": (("وردك **اليومي**", "أذكار الصباح والمساء، وتقدّمك كل يوم", "للداعمين"),
+               ("Your daily **wird**", "Morning and evening adhkar, and your progress.", "For supporters")),
+    "5-themes": (("على **ذوقك**", "ثيمات وألوان وخطوط", None),
+                 ("Make it **yours**", "Themes, colors and fonts.", None)),
+    "6-theme-counter": (("ثيمات **حصرية**", "وخطوط مميزة", "للداعمين"),
+                        ("Exclusive **themes**", "and beautiful fonts.", "For supporters")),
+    "7-settings": (("كل تفصيل **كما تريد**", "اهتزاز، صوت، تذكير يومي، ونسخ احتياطي", None),
+                   ("Every detail, **yours**", "Vibration, sound, a daily reminder and backup.", None)),
 }
 
-def font_url(name):
-    return "file:///" + os.path.abspath(os.path.join(fonts, name)).replace("\\", "/")
 
-def page(lang, shot, lines, highlight, tag):
+def url(path):
+    return "file:///" + os.path.abspath(path).replace("\\", "/")
+
+
+def accent(text):
+    return re.sub(r"\*\*(.+?)\*\*", r'<span class="acc">\1</span>', html.escape(text))
+
+
+def page(lang, shot, title, subtitle, tag, hero):
     rtl = lang == "ar"
-    title = "<br>".join(html.escape(l) for l in lines)
-    hl = ('<div class="hl">' + "<br>".join(f"<span>{html.escape(part)}</span>" for part in highlight.split("|")) + "</div>") if highlight else ""
+    brand = "من تنفع" if rtl else "by Tanfaa"
+    icon = f'<img class="icon" src="{url(ICON)}">' if hero else ""
+    by = f'<div class="by"><span class="mark">{MARK}</span>{brand}</div>' if hero else ""
     tg = f'<div class="tag">{html.escape(tag)}</div>' if tag else ""
-    img = "file:///" + os.path.abspath(shot).replace("\\", "/")
-    return f"""<!doctype html><html lang="{lang}" dir="{'rtl' if rtl else 'ltr'}"><head><meta charset="utf-8">
-<style>
-@font-face {{ font-family: T; src: url('{font_url("cairo_bold.ttf")}'); font-weight: 700; }}
-@font-face {{ font-family: T; src: url('{font_url("cairo_medium.ttf")}'); font-weight: 500; }}
-html, body {{ margin: 0; width: {W}px; height: {H}px; overflow: hidden; background: {BG}; }}
-body {{ display: flex; flex-direction: column; }}
-.top {{ padding: 150px 80px 0; text-align: center; font-family: T; color: {GREEN}; }}
-.title {{ font-weight: 700; font-size: 112px; line-height: 1.25; }}
-.hl {{ margin-top: 22px; line-height: 1.55; }}
-.hl span {{ background: {GREEN}; color: #fff; font-weight: 500; font-size: 72px; padding: 2px 30px 8px;
-           border-radius: 10px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }}
-.tag {{ display: inline-block; margin-top: 30px; border: 5px solid {GREEN}; color: {GREEN}; font-weight: 700;
-        font-size: 58px; padding: 0 34px 6px; border-radius: 60px; }}
-.wrap {{ flex: 1; min-height: 0; display: flex; justify-content: center; padding: 80px 0 120px; }}
-.phone {{ height: 100%; box-sizing: border-box; border: 24px solid #121212; border-radius: 150px; overflow: hidden;
-          background: #000; box-shadow: 0 40px 80px rgba(0,0,0,.28); }}
-.phone img {{ display: block; height: 100%; width: auto; }}
+    return f"""<!doctype html><html lang="{lang}" dir="{'rtl' if rtl else 'ltr'}"><head><meta charset="utf-8"><style>
+@font-face {{ font-family: P; src: url('{url(os.path.join(FONTS, "ibmplexsansarabic_bold.ttf"))}'); font-weight: 700; }}
+@font-face {{ font-family: P; src: url('{url(os.path.join(FONTS, "ibmplexsansarabic_regular.ttf"))}'); font-weight: 400; }}
+@font-face {{ font-family: P; src: url('{url(os.path.join(FONTS, "ibmplexsansarabic_medium.ttf"))}'); font-weight: 500; }}
+html, body {{ margin: 0; width: {W}px; height: {H}px; overflow: hidden; background: {BG}; font-family: P; }}
+body {{ position: relative; display: flex; flex-direction: column; }}
+.pattern {{ position: absolute; inset: 0; color: {ACCENT}; opacity: .07;
+            -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,.5) 35%, transparent 70%); }}
+.glow {{ position: absolute; left: 50%; top: 62%; width: 1700px; height: 1700px; transform: translate(-50%, -50%);
+         background: radial-gradient(circle, rgba(25,209,106,.22) 0%, rgba(25,209,106,.08) 38%, transparent 66%); }}
+.top {{ position: relative; padding: {170 if hero else 210}px 96px 0; text-align: center; }}
+.icon {{ width: 168px; height: 168px; border-radius: 38px; display: block; margin: 0 auto 46px;
+         box-shadow: 0 0 0 2px rgba(255,255,255,.06), 0 20px 50px rgba(0,0,0,.5); }}
+.title {{ color: {TITLE}; font-weight: 700; font-size: {124 if rtl else 116}px; line-height: 1.18; letter-spacing: {0 if rtl else -1}px; }}
+.acc {{ color: {ACCENT}; }}
+.sub {{ color: {SUB}; font-weight: 400; font-size: 52px; line-height: 1.45; margin-top: 30px; }}
+.tag {{ display: inline-block; margin-top: 34px; padding: 6px 34px 12px; border-radius: 60px; font-weight: 500;
+        font-size: 42px; color: {ACCENT}; background: rgba(25,209,106,.10); border: 2px solid rgba(25,209,106,.45); }}
+.by {{ margin-top: 34px; color: {MUTED}; font-size: 40px; font-weight: 500; display: flex; align-items: center;
+       justify-content: center; gap: 14px; }}
+.mark {{ width: 56px; height: 56px; color: {ACCENT}; display: inline-flex; }}
+.mark svg {{ width: 100%; height: 100%; }}
+.wrap {{ position: relative; flex: 1; display: flex; justify-content: center; align-items: flex-start; padding-top: 90px; }}
+.phone {{ flex: none; width: 1010px; border-radius: 156px; padding: 22px; background: #151816;
+          box-shadow: inset 0 0 0 3px #2B302C, 0 0 0 2px #050605, 0 50px 120px rgba(0,0,0,.65), 0 0 160px rgba(25,209,106,.12); }}
+.phone img {{ display: block; width: 100%; border-radius: 134px; }}
 </style></head><body>
-<div class="top"><div class="title">{title}</div>{hl}{tg}</div>
-<div class="wrap"><div class="phone"><img src="{img}"></div></div>
+{PATTERN}<div class="glow"></div>
+<div class="top">{icon}<div class="title">{accent(title)}</div><div class="sub">{html.escape(subtitle)}</div>{tg}{by}</div>
+<div class="wrap"><div class="phone"><img src="{url(shot)}"></div></div>
 </body></html>"""
 
-os.makedirs(out, exist_ok=True)
-for lang in ("ar", "en"):
-    for name, (ar, en) in SPECS.items():
-        lines, highlight, tag = ar if lang == "ar" else en
-        shot = os.path.join(screens, lang, name + ".png")
-        if not os.path.exists(shot):
-            print("missing", shot); continue
-        html_path = os.path.abspath(os.path.join(out, f"{lang}-{name}.html"))
-        with open(html_path, "w", encoding="utf-8") as f:
-            f.write(page(lang, shot, lines, highlight, tag))
-        png = os.path.abspath(os.path.join(out, f"{lang}-{name}.png"))
-        subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
-                        "--force-device-scale-factor=1", f"--window-size={W},{H}", f"--screenshot={png}",
-                        "file:///" + html_path.replace("\\", "/")], check=False,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
-        print(lang, name, Image.open(png).size if os.path.exists(png) else "NOT RENDERED")
+
+def main():
+    screens, out = sys.argv[1], sys.argv[2]
+    work = tempfile.mkdtemp(prefix="store-designs-")
+    for lang in ("ar", "en"):
+        for index, (name, (ar, en)) in enumerate(SPECS.items()):
+            title, subtitle, tag = ar if lang == "ar" else en
+            shot = os.path.join(screens, lang, name + ".png")
+            if not os.path.exists(shot):
+                print("missing", shot)
+                continue
+            page_path = os.path.join(work, f"{lang}-{name}.html")
+            with open(page_path, "w", encoding="utf-8") as f:
+                f.write(page(lang, shot, title, subtitle, tag, hero=index == 0))
+            png = os.path.join(work, f"{lang}-{name}.png")
+            subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
+                            "--force-device-scale-factor=1", f"--window-size={W},{H}", f"--screenshot={png}", url(page_path)],
+                           check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+            image = Image.open(png).convert("RGB")
+            for size, dims in SIZES.items():
+                folder = os.path.join(out, size, lang)
+                os.makedirs(folder, exist_ok=True)
+                (image if image.size == dims else image.resize(dims, Image.LANCZOS)).save(
+                    os.path.join(folder, name + ".png"), optimize=True)
+            print(lang, name, image.size)
+
+
+if __name__ == "__main__":
+    main()
