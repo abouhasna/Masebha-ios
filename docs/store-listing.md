@@ -43,7 +43,7 @@ counter, no in-app suggestion form) and update it when a feature changes.
 - الانتقال إلى الذكر التالي تلقائيًا عند اكتمال الدورة (اختياري).
 - زر التراجع إذا ضغطت بالخطأ.
 - التسبيح التلقائي: التطبيق يعدّ عنك بالسرعة التي تختارها، دون الضغط المتكرر. اضغط الزر 4 مرات بسرعة تسبيحك، وهو يحسب الوقت المناسب.
-- وضع توفير الطاقة مع شاشة سوداء.
+- وضع توفير الطاقة مع شاشة سوداء، يساعدك أيضًا على تجنّب الرياء.
 - تذكير يومي بالذكر في الوقت الذي تختاره، وبالعنوان الذي تكتبه.
 - الأذكار الطويلة مثل آية الكرسي تظهر كاملة بحجم خط مناسب.
 - ثيمات وألوان، ويمكنك اختيار كل لون بنفسك من الإعدادات المتقدمة.
@@ -105,7 +105,7 @@ Tap anywhere on the screen to count. The app keeps track of the loops and the to
 - Go to the next dhikr automatically when a loop completes (optional).
 - An undo button for a tap by mistake.
 - Auto-Count: the app counts for you at the speed you choose, without constant tapping. Tap the button 4 times at your dhikr pace and it works out the timing.
-- Power-saving mode with a black screen.
+- Power-saving mode with a black screen, which also helps you avoid riya.
 - A daily dhikr reminder at the time you choose, with your own title.
 - Long adhkar like Ayat al-Kursi show in full, at a readable size.
 - Themes and colors, and you can pick every color yourself in Advanced settings.
