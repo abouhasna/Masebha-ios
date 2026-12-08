@@ -175,7 +175,7 @@ final class SettingsUITests: XCTestCase {
     }
 
     @MainActor
-    func testMoreTabTotalAndResetAll() throws {
+    func testStatisticsTabTotalYearAndResetAll() throws {
         let app = launchApp()
         app.openCard("Subhan Allah")
         app.count(4)
@@ -183,13 +183,30 @@ final class SettingsUITests: XCTestCase {
         app.openCard("Alhamdulillah")
         app.count(6)
         app.goBack()
-        app.tab("More")
-        XCTAssertEqual(app.value("more.total"), "10")
-        app.element("more.resetAll").tap()
+        app.tab("Statistics")
+        XCTAssertTrue(app.element("stats.total").waitForExistence(timeout: 5))
+        XCTAssertEqual(app.value("stats.total"), "10")
+        XCTAssertTrue(app.element("stats.days").exists)
+        XCTAssertTrue(app.element("stats.weeks").exists)
+        XCTAssertEqual(app.value("stats.yearCount"), "10")   // this Hijri year (the default)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "stats-english"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        app.buttons["Gregorian"].firstMatch.tap()
+        XCTAssertEqual(app.value("stats.yearCount"), "10")   // and this Gregorian year
+
+        app.element("stats.resetAll").tap()
         app.alerts.firstMatch.buttons["Reset"].tap()
-        XCTAssertEqual(app.value("more.total"), "0")
+        XCTAssertEqual(app.value("stats.total"), "0")
+        XCTAssertEqual(app.value("stats.yearCount"), "0")   // today's counts are reset too (Android)
         app.tab("Azkar")
         XCTAssertEqual(app.cardTotal("Alhamdulillah"), "0")
+        // The More tab no longer has the total.
+        app.tab("More")
+        XCTAssertTrue(app.element("more.settings").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.element("more.total").exists)
     }
 
     @MainActor

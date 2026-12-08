@@ -37,6 +37,7 @@ struct CounterView: View {
         .onChange(of: scenePhase) { _, phase in
             // Leaving the app pauses the auto-timer (iOS cannot count in the background).
             if phase == .background { model?.screenDisappeared() }
+            if phase == .active { model?.refreshCounts() }   // counted from a widget meanwhile
         }
         .alert(tr("counter.missing"), isPresented: $notFound) {
             Button(tr("common.ok"), role: .cancel) { dismiss() }

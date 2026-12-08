@@ -125,12 +125,12 @@ final class WalkthroughVideoTests: XCTestCase {
         pause(2)
         XCTAssertEqual(number(app.value("counter.total")), hamdTotal, "Counted after leaving the dhikr")
 
-        // 9. Home, then More: the total of everything.
+        // 9. Home, then Statistics: the total of everything.
         app.goBack()
         XCTAssertTrue(app.card("سبحان الله").waitForExistence(timeout: 5))
         pause(2)
-        app.tab("المزيد")
-        let total = app.element("more.total")
+        app.tab("الإحصائيات")
+        let total = app.element("stats.total")
         XCTAssertTrue(total.waitForExistence(timeout: 5))
         XCTAssertEqual(number(total.label), subhanTotal + hamdTotal)
         pause(3)
@@ -146,7 +146,7 @@ final class WalkthroughVideoTests: XCTestCase {
             XCTAssertTrue(waitUntilGone(app.card(name)), "\(name) was not deleted")
             pause(1)
         }
-        app.tab("المزيد")
+        app.tab("الإحصائيات")
         XCTAssertTrue(total.waitForExistence(timeout: 5))
         XCTAssertEqual(number(total.label), subhanTotal)
         pause(3)

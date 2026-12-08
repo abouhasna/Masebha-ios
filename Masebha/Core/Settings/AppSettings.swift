@@ -41,6 +41,8 @@ final class AppSettings {
     var stopTimerOnLoop: Bool { didSet { defaults.set(stopTimerOnLoop, forKey: Keys.stopTimerOnLoop) } }
     var nextDhikrOnLoop: Bool { didSet { defaults.set(nextDhikrOnLoop, forKey: Keys.nextDhikrOnLoop) } }
     var hideNavButtons: Bool { didSet { defaults.set(hideNavButtons, forKey: Keys.hideNavButtons) } }
+    /// Statistics: the months chart in Hijri (default) or Gregorian months.
+    var statsHijri: Bool { didSet { defaults.set(statsHijri, forKey: Keys.statsHijri) } }
     var tapSound: Bool { didSet { defaults.set(tapSound, forKey: Keys.tapSound) } }
     var loopSound: Bool { didSet { defaults.set(loopSound, forKey: Keys.loopSound) } }
     var vibrateOnTap: Bool { didSet { defaults.set(vibrateOnTap, forKey: Keys.vibrateOnTap) } }
@@ -98,6 +100,7 @@ final class AppSettings {
         stopTimerOnLoop = read.bool(Keys.stopTimerOnLoop, default: false)
         nextDhikrOnLoop = read.bool(Keys.nextDhikrOnLoop, default: false)
         hideNavButtons = read.bool(Keys.hideNavButtons, default: false)
+        statsHijri = read.bool(Keys.statsHijri, default: true)
         tapSound = read.bool(Keys.tapSound, default: false)
         loopSound = read.bool(Keys.loopSound, default: false)
         vibrateOnTap = read.bool(Keys.vibrateOnTap, default: false)
@@ -181,6 +184,7 @@ final class AppSettings {
         static let stopTimerOnLoop = "dawra_stop_timer"
         static let nextDhikrOnLoop = "dawra_next_zeker"
         static let hideNavButtons = "hide_nav_buttons"
+        static let statsHijri = "stats_hijri"
         static let tapSound = "default_sound"
         static let loopSound = "dawra_sound"
         static let vibrateOnTap = "vibration_on_tap"

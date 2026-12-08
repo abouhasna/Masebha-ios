@@ -146,6 +146,44 @@ nonisolated final class WirdStore: Sendable {
         }
     }
 
+    // MARK: The wird widget
+
+    /// The wird as a widget shows it on `day`, without writing anything: today's progress if it was
+    /// opened today; an unfinished earlier day is continued (like "Continue"); otherwise a fresh
+    /// start. `inProgress`: started and not finished.
+    func widgetProgress(_ id: Int64, day: String) throws -> (items: [WirdItem], inProgress: Bool) {
+        try writer.read { db in
+            let items = try Self.items(of: id, db: db)
+            let today = try Int.fetchOne(db, sql: "SELECT state FROM wirdDay WHERE wirdId = ? AND day = ?",
+                                         arguments: [id, day])
+            if let today {
+                return (items, today == WirdDayState.started.rawValue)
+            }
+            let previous = try Int.fetchOne(db, sql: """
+                SELECT state FROM wirdDay WHERE wirdId = ? AND day < ? ORDER BY day DESC LIMIT 1
+                """, arguments: [id, day])
+            if previous == WirdDayState.started.rawValue {
+                return (items, true)
+            }
+            return (items.map { item in
+                var fresh = item
+                fresh.count = 0
+                fresh.status = .pending
+                return fresh
+            }, false)
+        }
+    }
+
+    /// One tap from the wird widget on `day`: opens the day if needed (an unfinished earlier day is
+    /// continued, as with "Continue"; otherwise the day starts fresh, as in the app) and counts the
+    /// first zikr still pending. nil when the wird is done for the day.
+    @discardableResult
+    func tapFromWidget(_ id: Int64, day: String, now: Date) throws -> WirdStep? {
+        let items = try open(id, day: day, carryOver: try hasUnfinishedEarlierDay(id, day: day), now: now)
+        guard let item = items.first(where: { $0.status == .pending }) else { return nil }
+        return try tap(item: item.id, of: id, day: day, now: now).step
+    }
+
     // MARK: Reminders
 
     /// Sets (minutes after midnight) or removes (nil) a wird's daily reminder.

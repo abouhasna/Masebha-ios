@@ -58,16 +58,19 @@ struct DhikrStoreTests {
         #expect(throws: StoreError.dhikrNotFound) { try store.update(id: 42, name: "X", loopSize: 1, total: 0) }
     }
 
-    @Test func deleteClosesTheGapAndRemovesDailyCounts() throws {
+    @Test func deleteClosesTheGapAndKeepsDailyCountsForStatistics() throws {
         let store = try makeStore()
         try store.seedIfEmpty(seeds)
         let items = try store.allDhikr()
         try store.applyDelta(5, to: items[1].id, day: day)
+        try store.applyDelta(2, to: items[0].id, day: day)
         try store.delete(id: items[1].id)
         let after = try store.allDhikr()
         #expect(after.map(\.name) == ["A", "C"])
         #expect(after.map(\.position) == [0, 1])
-        #expect(try store.todayCount(id: items[1].id, day: day) == 0)   // cascade-deleted
+        // Those taps were made: the day's statistics still count them (Android).
+        #expect(try store.dailySums(from: day, to: day) == [day: 7])
+        #expect(try store.counts(on: day) == [items[0].id: 2, items[1].id: 5])
         #expect(throws: StoreError.dhikrNotFound) { try store.delete(id: items[1].id) }
     }
 

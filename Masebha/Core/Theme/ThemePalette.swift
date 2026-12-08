@@ -1,8 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// A color stored the Android way: 0xAARRGGBB. Keeping this format makes backups compatible.
-typealias ARGB = UInt32
+/// `ARGB` and `Color(argb:)` live in MasebhaShared/ColorARGB.swift (the widgets use them too).
 
 /// The 11 customizable colors. Raw values are the Android `ColorsPrefs` keys, kept identical
 /// so backup files can be shared between the two apps.
@@ -100,16 +99,6 @@ nonisolated enum ColorMath {
 }
 
 extension Color {
-    nonisolated init(argb: ARGB) {
-        self.init(
-            .sRGB,
-            red: Double((argb >> 16) & 0xFF) / 255.0,
-            green: Double((argb >> 8) & 0xFF) / 255.0,
-            blue: Double(argb & 0xFF) / 255.0,
-            opacity: Double((argb >> 24) & 0xFF) / 255.0
-        )
-    }
-
     /// The color as 0xAARRGGBB (sRGB). Used when the user picks a custom color.
     func argb() -> ARGB {
         let resolved = UIColor(self)

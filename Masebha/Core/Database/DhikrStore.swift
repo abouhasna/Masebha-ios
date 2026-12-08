@@ -41,6 +41,36 @@ nonisolated final class DhikrStore: Sendable {
         }
     }
 
+    /// Each day's count from `from` to `to` (day keys, both included), summed over all adhkar,
+    /// deleted ones too (≈ CounterStore.readDailySums). Days without counts are left out.
+    func dailySums(from: String, to: String) throws -> [String: Int] {
+        try writer.read { db in
+            var sums: [String: Int] = [:]
+            for row in try Row.fetchAll(db, sql: """
+                SELECT day, SUM(count) AS total FROM dailyCount WHERE day BETWEEN ? AND ? GROUP BY day
+                """, arguments: [from, to]) {
+                sums[row["day"]] = row["total"]
+            }
+            return sums
+        }
+    }
+
+    /// Every dhikr's count on `day` (adhkar without a count that day are left out).
+    func counts(on day: String) throws -> [Int64: Int] {
+        try writer.read { db in
+            var counts: [Int64: Int] = [:]
+            for row in try Row.fetchAll(db, sql: "SELECT dhikrId, count FROM dailyCount WHERE day = ?", arguments: [day]) {
+                counts[row["dhikrId"]] = row["count"]
+            }
+            return counts
+        }
+    }
+
+    /// The lifetime total and `day`'s count of one dhikr, as stored.
+    func counts(of id: Int64, day: String) throws -> CountSnapshot {
+        try writer.read { db in try Self.snapshot(db, id: id, day: day) }
+    }
+
     func todayCount(id: Int64, day: String) throws -> Int {
         try writer.read { db in
             try Int.fetchOne(db, sql: "SELECT count FROM dailyCount WHERE dhikrId = ? AND day = ?",
@@ -100,7 +130,8 @@ nonisolated final class DhikrStore: Sendable {
         }
     }
 
-    /// Deletes a dhikr (its daily counts go with it) and closes the gap in the positions.
+    /// Deletes a dhikr and closes the gap in the positions. Its daily counts stay for the
+    /// statistics, like Android (ids are never reused, so they never mix with another dhikr).
     func delete(id: Int64) throws {
         try writer.write { db in
             try db.execute(sql: "DELETE FROM dhikr WHERE id = ?", arguments: [id])

@@ -11,7 +11,7 @@ struct MainTabView: View {
     @State private var selection: Tab = .azkar
 
     enum Tab: Hashable {
-        case azkar, wird, more
+        case azkar, wird, stats, more
     }
 
     var body: some View {
@@ -23,14 +23,24 @@ struct MainTabView: View {
             WirdTab()
                 .tabItem { Label { Text(tr("tab.wird")) } icon: { Image("TabWird") } }
                 .tag(Tab.wird)
+            StatsTab()
+                .tabItem { Label(tr("tab.stats"), systemImage: "chart.bar.fill") }
+                .tag(Tab.stats)
             MoreTab()
                 .tabItem { Label(tr("tab.more"), systemImage: "ellipsis.circle.fill") }
                 .tag(Tab.more)
         }
         .tint(Color("TabSelected"))
         .modifier(LaunchPopupsPresenter())
-        .onChange(of: NotificationRouting.shared.wirdToOpen, initial: true) { _, wirdID in
-            if wirdID != nil { selection = .wird }   // a wird reminder was tapped: WirdTab opens it
+        // A tapped reminder or widget: the tab opens the screen (WirdTab, AzkarTab, MoreTab).
+        .onChange(of: AppRouting.shared.wirdToOpen, initial: true) { _, wirdID in
+            if wirdID != nil { selection = .wird }
+        }
+        .onChange(of: AppRouting.shared.dhikrToOpen, initial: true) { _, dhikrID in
+            if dhikrID != nil { selection = .azkar }
+        }
+        .onChange(of: AppRouting.shared.openSupport, initial: true) { _, open in
+            if open { selection = .more }
         }
     }
 }
@@ -52,6 +62,13 @@ struct AzkarTab: View {
             }
         }
         .modifier(TabContentTint())
+        .onChange(of: AppRouting.shared.dhikrToOpen, initial: true) { _, dhikrID in
+            // A widget's dhikr name was tapped: open its counter (if it still exists).
+            guard let dhikrID else { return }
+            AppRouting.shared.dhikrToOpen = nil
+            guard (try? environment.store.dhikr(id: dhikrID)) != nil else { return }
+            path = [CounterRoute(dhikrID: dhikrID)]
+        }
         .onChange(of: path) { old, new in
             // Back from counting, once, from the 7th launch: Apple's own rating prompt (Apple
             // decides whether it really shows; it never shows more than 3 times a year).

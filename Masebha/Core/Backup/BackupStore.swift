@@ -50,6 +50,7 @@ nonisolated final class BackupStore: Sendable {
     /// backup has a wird section. One transaction: on any error nothing at all changes.
     func replace(dhikr: [Dhikr], wird: WirdBackup?) throws {
         try writer.write { db in
+            try db.execute(sql: "DELETE FROM dailyCount")   // like Android's import (statistics restart)
             try db.execute(sql: "DELETE FROM dhikr")
             for item in dhikr {
                 try db.execute(sql: """

@@ -141,9 +141,21 @@ struct LaunchSequenceTests {
     private func launch() throws -> AppEnvironment {
         let environment = AppEnvironment(settings: AppSettings(defaults: defaults), entitlements: Entitlements(defaults: defaults),
                                          database: try AppDatabase.inMemory())
-        environment.settings.launchCount += 1
+        environment.countLaunchOnce()   // the screens showed (RootView)
         environment.announcementOverride = sample
         return environment
+    }
+
+    @Test func aLaunchCountsOnce() async throws {
+        let environment = try launch()
+        environment.countLaunchOnce()
+        _ = await environment.nextLaunchPopup()
+        _ = environment.takeReviewTurn()
+        #expect(environment.settings.launchCount == 1)
+        // A widget button that starts the app in the background shows no screen: no launch counted.
+        let background = AppEnvironment(settings: AppSettings(defaults: defaults), entitlements: Entitlements(defaults: defaults),
+                                        database: try AppDatabase.inMemory())
+        #expect(background.settings.launchCount == 1)
     }
 
     @Test func eachPopupShowsOnceAcrossLaunches() async throws {

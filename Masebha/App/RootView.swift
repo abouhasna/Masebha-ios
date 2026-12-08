@@ -19,6 +19,7 @@ struct RootView: View {
         .id(environment.forcesLeftToRight)
         .appLanguageAndFont(environment)
         .onAppear {
+            environment.countLaunchOnce()
             // Not before the first choice: the language picker keeps iOS's own direction.
             if settings.languageChosen { environment.applyLayoutDirection() }
         }
@@ -37,7 +38,13 @@ struct RootView: View {
         .onChange(of: environment.entitlements.isSupporter) {
             // Wird reminders are a supporter feature: removed from iOS when support ends, back with it.
             Task { await environment.refreshWirdReminders() }
+            WidgetBridge.update(environment)   // the widgets unlock or lock with support
         }
+        .onChange(of: scenePhase) { _, phase in
+            // Leaving the app: the widgets show what was just counted, in the current theme and language.
+            if phase == .background { WidgetBridge.update(environment) }
+        }
+        .onOpenURL { AppRouting.shared.open($0) }   // a widget was tapped
     }
 }
 

@@ -30,6 +30,17 @@ nonisolated final class AppDatabase: Sendable {
         try AppDatabase(DatabaseQueue(configuration: configuration()))
     }
 
+    #if DEBUG
+    /// Tests only: a database stopped at an older migration, filled by `sql` as an older app
+    /// version would have left it, then opened like the app does (the newer migrations run).
+    static func upgraded(from migration: String, filledWith sql: String) throws -> AppDatabase {
+        let queue = try DatabaseQueue(configuration: configuration())
+        try migrator.migrate(queue, upTo: migration)
+        try queue.write { db in try db.execute(sql: sql) }
+        return try AppDatabase(queue)
+    }
+    #endif
+
     static func defaultURL() throws -> URL {
         let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                   appropriateFor: nil, create: true)
@@ -39,7 +50,7 @@ nonisolated final class AppDatabase: Sendable {
 
     private static func configuration() -> Configuration {
         var config = Configuration()
-        config.foreignKeysEnabled = true  // deleting a dhikr also deletes its daily counts
+        config.foreignKeysEnabled = true  // the links between tables are enforced (a wird's azkar)
         config.label = "Masebha"
         return config
     }
@@ -110,6 +121,25 @@ nonisolated final class AppDatabase: Sendable {
             try db.execute(sql: """
                 ALTER TABLE wird ADD COLUMN reminderMinute INTEGER
                     CHECK (reminderMinute IS NULL OR (reminderMinute >= 0 AND reminderMinute < 1440))
+                """)
+        }
+
+        // Statistics (Android 2026-12-01): a deleted dhikr's past counts stay in the statistics, since
+        // those taps were made (Android's daily_dhikr_stats has no link to the adhkar table either).
+        // The table is rebuilt without the "delete with the dhikr" link, rows copied as they are,
+        // and indexed by day for the charts' date ranges.
+        migrator.registerMigration("v4") { db in
+            try db.execute(sql: """
+                CREATE TABLE dailyCountNew (
+                    dhikrId INTEGER NOT NULL,
+                    day TEXT NOT NULL,
+                    count INTEGER NOT NULL DEFAULT 0 CHECK (count >= 0),
+                    PRIMARY KEY (dhikrId, day)
+                ) WITHOUT ROWID;
+                INSERT INTO dailyCountNew (dhikrId, day, count) SELECT dhikrId, day, count FROM dailyCount;
+                DROP TABLE dailyCount;
+                ALTER TABLE dailyCountNew RENAME TO dailyCount;
+                CREATE INDEX dailyCount_day ON dailyCount(day);
                 """)
         }
 

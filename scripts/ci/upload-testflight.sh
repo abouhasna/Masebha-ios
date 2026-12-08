@@ -30,11 +30,11 @@ auth=(-allowProvisioningUpdates
       -authenticationKeyID "${ASC_KEY_ID}"
       -authenticationKeyIssuerID "${ASC_ISSUER_ID}")
 
-rm -rf build/Masebha.xcarchive build/export
+rm -rf build/Masebha.xcarchive build/export build/export-local build/ipa-check
 mkdir -p build
 
 # The archive is built unsigned (no development certificate or registered device needed);
-# the export below signs it for the App Store. The app has no entitlements file to lose.
+# the export below signs it for the App Store.
 xcodebuild archive \
   -project Masebha.xcodeproj \
   -scheme Masebha \
@@ -46,7 +46,33 @@ xcodebuild archive \
   DEVELOPMENT_TEAM="${APPLE_TEAM_ID}" \
   CODE_SIGNING_ALLOWED=NO
 
-cat > build/ExportOptions.plist <<PLIST
+# An unsigned build carries no entitlements, and the export signs with the ones it finds. The app
+# and its widgets need one: the App Group, the folder they share (what the widgets show). It is
+# put back here with a temporary ad hoc signature (widgets first: the app's signature covers them).
+app="build/Masebha.xcarchive/Products/Applications/Masebha.app"
+widgets="${app}/PlugIns/MasebhaWidgets.appex"
+group="group.tanfaa.tasbeeh"
+test -d "${widgets}" || { echo "::error::The widget extension is missing from the archive"; exit 1; }
+cat > build/AppGroup.entitlements <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.application-groups</key>
+  <array>
+    <string>${group}</string>
+  </array>
+</dict>
+</plist>
+PLIST
+codesign --force --sign - --entitlements build/AppGroup.entitlements "${widgets}"
+codesign --force --sign - --entitlements build/AppGroup.entitlements "${app}"
+
+signing_help="If the message is about the App Group: developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → App Groups → + → ${group}; then on the identifiers tanfaa.tasbeeh and tanfaa.tasbeeh.widgets, turn on App Groups and tick ${group}."
+
+# ExportOptions for a destination: "export" (an .ipa on this machine) or "upload" (App Store Connect).
+export_options() {
+  cat <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -54,7 +80,7 @@ cat > build/ExportOptions.plist <<PLIST
   <key>method</key>
   <string>app-store-connect</string>
   <key>destination</key>
-  <string>upload</string>
+  <string>$1</string>
   <key>teamID</key>
   <string>${APPLE_TEAM_ID}</string>
   <key>signingStyle</key>
@@ -66,7 +92,30 @@ cat > build/ExportOptions.plist <<PLIST
 </dict>
 </plist>
 PLIST
+}
 
+# 1. Signed for the App Store on this machine first, to check the result before anything is sent.
+export_options export > build/ExportLocal.plist
+xcodebuild -exportArchive \
+  -archivePath build/Masebha.xcarchive \
+  -exportOptionsPlist build/ExportLocal.plist \
+  -exportPath build/export-local \
+  "${auth[@]}" || { echo "::error::App Store signing failed. ${signing_help}"; exit 1; }
+
+ipa=$(ls build/export-local/*.ipa)
+mkdir -p build/ipa-check
+unzip -q "${ipa}" -d build/ipa-check
+for bundle in build/ipa-check/Payload/Masebha.app build/ipa-check/Payload/Masebha.app/PlugIns/MasebhaWidgets.appex; do
+  if ! codesign -d --entitlements - --xml "${bundle}" 2>/dev/null | grep -q "${group}"; then
+    echo "::error::${bundle##*/} is signed without the App Group: the widgets would stay empty. ${signing_help}"
+    codesign -d --entitlements - "${bundle}" || true
+    exit 1
+  fi
+done
+echo "The app and its widgets are signed with the App Group ${group}."
+
+# 2. The same archive, signed again and sent to App Store Connect.
+export_options upload > build/ExportOptions.plist
 xcodebuild -exportArchive \
   -archivePath build/Masebha.xcarchive \
   -exportOptionsPlist build/ExportOptions.plist \

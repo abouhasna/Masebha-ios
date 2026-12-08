@@ -5,7 +5,7 @@ import SwiftUI
 struct MasebhaApp: App {
     /// Receives notification taps from launch on (a wird reminder opens its wird).
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var startup = AppStartup.makeEnvironment()
+    @State private var startup = AppStartup.shared
 
     var body: some Scene {
         WindowGroup {
@@ -15,6 +15,10 @@ struct MasebhaApp: App {
                     .environment(environment)
             case .failure(let error):
                 StartupErrorView(error: error)
+                    .onAppear {
+                        // Started earlier in the background while the data was locked: try again.
+                        startup = AppStartup.shared
+                    }
             }
         }
     }

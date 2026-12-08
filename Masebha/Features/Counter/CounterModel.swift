@@ -164,6 +164,13 @@ final class CounterModel {
         refreshNeighbors()
     }
 
+    /// Back in the app: shows the total and today's count as stored, with what was counted
+    /// meanwhile from a widget. The ring keeps this visit's loop.
+    func refreshCounts() {
+        guard let stored = try? store.counts(of: dhikr.id, day: DayKey.today()) else { return }
+        state.sync(with: stored)
+    }
+
     /// Leaving the screen or the app: the timer stops (counts are already saved).
     func screenDisappeared() {
         stopTimer()

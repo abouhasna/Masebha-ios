@@ -144,6 +144,29 @@ final class WirdSessionModel {
 
     // MARK: Screen lifecycle
 
+    /// Back in the app: shows what was counted meanwhile from the wird widget (same day only).
+    func refresh() {
+        guard problem == nil, !isTimerRunning, day == DayKey.today() else { return }
+        switch phase {
+        case .askContinue:
+            // The widget already continued the wird today: no question any more.
+            if (try? store.hasUnfinishedEarlierDay(wirdID, day: day)) == false {
+                phase = .counting
+                open(carryOver: false)
+            }
+        case .counting:
+            guard let stored = try? store.items(of: wirdID), !stored.isEmpty, stored != items else { return }
+            items = stored
+            if stored.allSatisfy(\.isFinished) {
+                finish()
+            } else if current?.isFinished ?? true {
+                index = stored.firstIndex { !$0.isFinished } ?? 0
+            }
+        case .finished:
+            break
+        }
+    }
+
     func screenDisappeared() {
         stopTimer()
         try? store.markOpened(wirdID, at: Date())

@@ -158,6 +158,11 @@ final class VisualTourTests: XCTestCase {
     func testA5ArabicSettingsScreens() throws {
         let app = launchApp(LaunchOptions(language: "ar", demoData: true))
         XCTAssertTrue(app.card("سبحان الله").waitForExistence(timeout: 10))
+        app.tab("الإحصائيات")
+        XCTAssertTrue(app.element("stats.total").waitForExistence(timeout: 5))
+        screenshot(app, "A26b-statistics")
+        app.swipeContentUp()
+        screenshot(app, "A26c-statistics-bottom")
         app.tab("المزيد")
         XCTAssertTrue(app.element("more.settings").waitForExistence(timeout: 5))
         screenshot(app, "A27-more-tab")

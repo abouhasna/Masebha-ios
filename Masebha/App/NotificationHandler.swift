@@ -2,14 +2,26 @@ import SwiftUI
 import UIKit
 import UserNotifications
 
-/// Where a tapped notification leads (≈ the `wird_id` extra of Android's reminder intent).
-/// A wird reminder sets `wirdToOpen`; the tabs switch to the Wird tab, which opens that wird and
-/// clears it. Works the same whether the app was running or launched by the tap.
+/// Where a tapped notification or widget leads (≈ the extras of Android's intents). A wird
+/// reminder sets `wirdToOpen`; the tabs switch to the right tab, which opens the screen and clears
+/// the request. Works the same whether the app was running or launched by the tap.
 @Observable
-final class NotificationRouting {
-    static let shared = NotificationRouting()
+final class AppRouting {
+    static let shared = AppRouting()
 
     var wirdToOpen: Int64?
+    var dhikrToOpen: Int64?
+    var openSupport = false
+
+    /// A link from a widget (WidgetLinks): opens that dhikr, wird or the Support screen.
+    func open(_ url: URL) {
+        switch WidgetLinks.destination(of: url) {
+        case .dhikr(let id)?: dhikrToOpen = id
+        case .wird(let id)?: wirdToOpen = id
+        case .support?: openSupport = true
+        case nil: break
+        }
+    }
 }
 
 /// Receives notifications from iOS. It is the notification center's delegate from launch on
@@ -28,7 +40,7 @@ nonisolated final class NotificationHandler: NSObject, UNUserNotificationCenterD
         completionHandler()
         guard let wirdID else { return }
         Task { @MainActor in
-            NotificationRouting.shared.wirdToOpen = wirdID
+            AppRouting.shared.wirdToOpen = wirdID
         }
     }
 

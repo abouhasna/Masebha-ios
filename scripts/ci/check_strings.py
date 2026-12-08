@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "Masebha" / "Resources" / "Localizable.xcstrings"
-PREFIXES = ("theme", "colors", "font_size", "hijri", "vibration")  # keys built from tables in code
+PREFIXES = ("theme", "colors", "font_size", "hijri", "vibration", "widget")  # keys built in code, or given to Apple APIs
 
 catalog = json.loads(CATALOG.read_text(encoding="utf-8"))["strings"]
 problems = []
@@ -22,7 +22,7 @@ for key, entry in catalog.items():
             problems.append(f"'{key}' has no {language} text")
 
 used = set()
-for swift in (ROOT / "Masebha").rglob("*.swift"):
+for swift in [f for folder in ("Masebha", "MasebhaShared", "MasebhaWidgets") for f in (ROOT / folder).rglob("*.swift")]:
     text = swift.read_text(encoding="utf-8")
     text = re.sub(r'accessibilityIdentifier\("[^"]*"\)', "", text)  # test ids, not text keys
     used.update(re.findall(r'\btr\("([a-z0-9_.]+)"', text))

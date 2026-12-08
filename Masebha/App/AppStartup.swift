@@ -3,7 +3,20 @@ import UIKit
 /// Builds the app's services at launch. If the database cannot be opened, the app shows an error
 /// screen instead of starting with empty data (it never replaces an existing database).
 enum AppStartup {
-    static func makeEnvironment() -> Result<AppEnvironment, Error> {
+    /// The app's services, created once per launch: by the screens, or by a widget button that
+    /// started the app in the background (WidgetActions). One database connection for both.
+    /// A failure is not kept: the next call tries again (right after the phone restarts, iOS keeps
+    /// the app's data locked until the first unlock, and a widget button may come before that).
+    static var shared: Result<AppEnvironment, Error> {
+        if let environment { return .success(environment) }
+        let result = makeEnvironment()
+        if case .success(let made) = result { environment = made }
+        return result
+    }
+
+    private static var environment: AppEnvironment?
+
+    private static func makeEnvironment() -> Result<AppEnvironment, Error> {
         #if DEBUG
         UITestHooks.prepareBeforeLaunch()
         #endif
@@ -16,7 +29,6 @@ enum AppStartup {
                 // Completes a first launch that was interrupted after the language choice.
                 try environment.seedIfNeeded()
             }
-            environment.settings.launchCount += 1   // one real launch (Android launch_count)
             #if DEBUG
             try UITestHooks.configure(environment)
             #endif
@@ -78,7 +90,7 @@ enum UITestHooks {
             // As if that wird's reminder had been tapped (a test cannot tap a real notification).
             try environment.addDefaultWirdsIfNeeded()
             if let wird = try environment.wirdStore.summaries(day: DayKey.today()).first(where: { $0.name == name }) {
-                NotificationRouting.shared.wirdToOpen = wird.id
+                AppRouting.shared.wirdToOpen = wird.id
             }
         }
     }

@@ -1,24 +1,37 @@
 import SwiftUI
 import StoreKit
 
-/// The More tab (≈ the Android side drawer): support, total, reset all, settings, ideas and
-/// contact, rating, sharing and links.
+/// The More tab (≈ Android's More page): support, settings, ideas and contact, rating, sharing and
+/// links. The total and "Reset all" are on the Statistics tab, as on Android.
 struct MoreTab: View {
+    @State private var path: [MoreRoute] = []
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             MoreView()
+                .navigationDestination(for: MoreRoute.self) { route in
+                    switch route {
+                    case .support: SupportView()
+                    }
+                }
         }
         .modifier(TabContentTint())
+        .onChange(of: AppRouting.shared.openSupport, initial: true) { _, open in
+            guard open else { return }
+            AppRouting.shared.openSupport = false
+            path = [.support]   // a widget's "for supporters" tap
+        }
     }
+}
+
+enum MoreRoute: Hashable {
+    case support
 }
 
 struct MoreView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.openURL) private var openURL
     @Environment(\.requestReview) private var requestReview
-    @State private var total = 0
-    @State private var confirmResetAll = false
-    @State private var failed = false
 
     var body: some View {
         let isSupporter = environment.entitlements.isSupporter
@@ -32,28 +45,6 @@ struct MoreView: View {
                 }
                 .settingsRowBackground()
                 .accessibilityIdentifier("more.support")
-            }
-
-            Section {
-                HStack {
-                    Text(tr("more.total"))
-                        .appFont(17, .medium)
-                    Spacer()
-                    Text(NumberText.grouped(total))
-                        .appFont(20, .bold)
-                        .foregroundStyle(Color(argb: SettingsStyle.accent))
-                        .accessibilityIdentifier("more.total")
-                }
-                .settingsRowBackground()
-                Button(role: .destructive) {
-                    confirmResetAll = true
-                } label: {
-                    Text(tr("more.reset_all"))
-                        .appFont(17, .bold)
-                        .frame(maxWidth: .infinity)
-                }
-                .settingsRowBackground()
-                .accessibilityIdentifier("more.resetAll")
             }
 
             Section {
@@ -98,18 +89,6 @@ struct MoreView: View {
         .navigationTitle(tr("tab.more"))
         .navigationBarTitleDisplayMode(.inline)
         .themedNavigationBar(environment.palette.tools)
-        .alert(tr("more.reset_all.title"), isPresented: $confirmResetAll) {
-            Button(tr("common.reset"), role: .destructive, action: resetAll)
-            Button(tr("common.cancel"), role: .cancel) {}
-        } message: {
-            Text(tr("more.reset_all.message"))
-        }
-        .alert(tr("error.title"), isPresented: $failed) {
-            Button(tr("common.ok"), role: .cancel) {}
-        } message: {
-            Text(tr("error.save"))
-        }
-        .onAppear(perform: reload)
     }
 
     private func link(_ title: String, subtitle: String? = nil, icon: String, url: URL, id: String) -> some View {
@@ -118,18 +97,5 @@ struct MoreView: View {
         }
         .settingsRowBackground()
         .accessibilityIdentifier(id)
-    }
-
-    private func reload() {
-        total = (try? environment.store.grandTotal()) ?? 0
-    }
-
-    private func resetAll() {
-        do {
-            try environment.store.resetAll(day: DayKey.today())
-        } catch {
-            failed = true
-        }
-        reload()
     }
 }

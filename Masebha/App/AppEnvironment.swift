@@ -22,6 +22,7 @@ final class AppEnvironment {
     /// Debug builds only: a sample announcement document instead of the real one (UI tests).
     @ObservationIgnored var announcementOverride: Data?
     @ObservationIgnored private var launchPopupDecided = false
+    @ObservationIgnored private var launchCounted = false
     /// True after switching from Arabic to English while the app runs (see `matchUIKitDirection`).
     private(set) var forcesLeftToRight = false
 
@@ -170,8 +171,17 @@ final class AppEnvironment {
 
     // MARK: Launch popups, promos and rating
 
+    /// Counts this launch once (Android launch_count), when the screens first show. Not at startup:
+    /// a widget button can start the app in the background, and that is not a launch.
+    func countLaunchOnce() {
+        guard !launchCounted else { return }
+        launchCounted = true
+        settings.launchCount += 1
+    }
+
     /// The one popup of this launch (at most), already marked as shown. Call it once per launch.
     func nextLaunchPopup() async -> LaunchPopup? {
+        countLaunchOnce()
         guard launchPopupsEnabled, !launchPopupDecided else { return nil }
         launchPopupDecided = true
         let state = LaunchState(launchCount: settings.launchCount, welcomeShown: settings.welcomeShown,
@@ -197,6 +207,7 @@ final class AppEnvironment {
 
     /// True once, from the 7th launch: time to show Apple's rating prompt (after counting).
     func takeReviewTurn() -> Bool {
+        countLaunchOnce()
         guard launchPopupsEnabled,
               LaunchPopups.shouldAskForReview(launchCount: settings.launchCount, alreadyAsked: settings.reviewRequested) else {
             return false
