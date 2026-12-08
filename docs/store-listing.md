@@ -49,6 +49,7 @@ counter, no in-app suggestion form) and update it when a feature changes.
 - ثيمات وألوان، ويمكنك اختيار كل لون بنفسك من الإعدادات المتقدمة.
 - التحكم بحجم الخط ومدة الاهتزاز، وإعدادات أخرى كثيرة.
 - التاريخ الهجري، مع إمكانية تعديله يومًا أو يومين حسب بلدك.
+- الإحصائيات: مجموع أذكارك، وعددك في آخر 7 أيام و7 أسابيع و7 أشهر (هجري أو ميلادي)، وعدد هذا العام.
 - باللغتين العربية والإنجليزية.
 
 🔒 بياناتك لك:
@@ -57,6 +58,7 @@ counter, no in-app suggestion form) and update it when a feature changes.
 💛 كن داعمًا (اختياري):
 التطبيق مجاني وسيبقى كذلك إن شاء الله. دعمك يعيننا على تطويره وإبقائه بلا إعلانات للجميع، وشكرًا لك ستحصل على:
 - الورد اليومي: أنشئ أورادك، مثل أذكار الصباح والمساء، ورتّب أذكارها كما تحب، واجعل لكل ورد تذكيرًا يوميًا يفتحه بضغطة، وتابع تقدمك كل يوم.
+- أدوات تفاعلية: سبّح من الشاشة الرئيسية أو شاشة القفل دون فتح التطبيق، واقرأ وردك وعُدّه ذكرًا بعد ذكر من الشاشة الرئيسية، وسبّح بزر الإجراء أو من مركز التحكم.
 - ثيمات حصرية مميزة.
 - خطوط مخصصة وجميلة.
 الدعم الشهري يتجدد تلقائيًا، ويمكنك إلغاؤه في أي وقت من إعدادات حساب Apple.
@@ -111,6 +113,7 @@ Tap anywhere on the screen to count. The app keeps track of the loops and the to
 - Themes and colors, and you can pick every color yourself in Advanced settings.
 - Text size, vibration length and many more settings.
 - The Hijri date, adjustable by a day or two for your country.
+- Statistics: the total of your adhkar, and your counts over the last 7 days, 7 weeks and 7 months (Hijri or Gregorian), plus this year's.
 - Arabic and English.
 
 🔒 Your data stays yours:
@@ -119,6 +122,7 @@ Your adhkar and settings are stored only on your phone. No account, no tracking.
 💛 Become a supporter (optional):
 The app is free and will stay free, in sha Allah. Your support helps us keep improving it and keep it ad-free for everyone. As a thank you, you get:
 - Daily Wird: build your routines, like the morning and evening adhkar, arrange their adhkar your way, give each wird its own daily reminder that opens it in one tap, and track your progress every day.
+- Interactive widgets: count from your Home Screen or Lock Screen without opening the app, read and count your wird one zikr after another from the Home Screen, and count with the Action Button or from Control Center.
 - Exclusive themes.
 - Beautiful custom fonts.
 Monthly support renews automatically, and you can cancel it anytime in your Apple Account settings.

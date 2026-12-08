@@ -54,7 +54,8 @@ Services                      Purchases (StoreKit 2), Reminders, Settings (UserD
 Pure logic                    counter math, wird day rules, backup codec; no UI, no DB, fully unit-tested
 ```
 
-- The app entry point (`MasebhaApp`) creates the services once and passes them down. There is no DI framework.
+- The app entry point (`MasebhaApp`) creates the services once (`AppStartup.shared`) and passes them down. There is no DI framework.
+- **Widgets** (`MasebhaWidgets`, an app extension; supporters only): they only draw. The app writes `WidgetSnapshot` into the App Group (`group.<bundle id>`) via `WidgetBridge`; widget buttons are `LiveActivityIntent`s that iOS runs in the app's process (`WidgetActions`, same stores). `MasebhaShared/` is compiled into both targets (snapshot, intents, views). Bundle ids come from `BUNDLE_ID_BASE` (the dev build overrides it).
 - **Persist on every change, never "on exit".** iOS can kill a suspended app without any callback.
 
 ## Conventions
