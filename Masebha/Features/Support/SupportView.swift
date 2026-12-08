@@ -25,6 +25,8 @@ struct SupportView: View {
                     .multilineTextAlignment(.center)
                     .opacity(0.85)
                 SupporterPerks()
+                SupporterShowcase(palette: environment.palette, pattern: environment.showsPattern,
+                                  language: environment.settings.language, isSupporter: entitlements.isSupporter)
                 purchases(store, entitlements)
                 VStack(spacing: 14) {
                     Button(tr("support.restore")) { restore() }
@@ -196,11 +198,13 @@ struct SupportView: View {
     }
 }
 
-/// What supporters get (themes and fonts are already in the app; Wird is the Wird tab).
+/// What supporters get (themes and fonts are already in the app; Wird is the Wird tab; the
+/// widgets are added from the Home Screen or Lock Screen).
 struct SupporterPerks: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             perk("list.number", tr("support.perk.wird"))
+            perk("square.grid.2x2.fill", tr("support.perk.widgets"))
             perk("paintpalette.fill", tr("support.perk.themes"))
             perk("textformat", tr("support.perk.fonts"))
         }

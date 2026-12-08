@@ -3027,6 +3027,23 @@
         }
       }
     },
+    "support.perk.widgets" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أدوات تفاعلية: سبّح من الشاشة الرئيسية وشاشة القفل"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interactive widgets: count from your Home and Lock Screens"
+          }
+        }
+      }
+    },
     "support.perk.wird" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3142,6 +3159,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try again"
+          }
+        }
+      }
+    },
+    "support.sample.zikr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حَسْبِيَ اللَّهُ لاَ إِلَهَ إِلاَّ هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حَسْبِيَ اللَّهُ لاَ إِلَهَ إِلاَّ هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ"
+          }
+        }
+      }
+    },
+    "support.showcase.widgets.howto" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لإضافتها: المس مطولًا مكانًا فارغًا في الشاشة الرئيسية، ثم اضغط «تعديل» ثم «إضافة أداة»، واختر «تسبيح»."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To add one: touch and hold an empty spot on your Home Screen, tap Edit, then Add Widget, and choose Tasbeeh."
+          }
+        }
+      }
+    },
+    "support.showcase.widgets.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سبّح واقرأ وردك من الشاشة الرئيسية دون فتح التطبيق، بألوان ثيمك. وكذلك من شاشة القفل ومركز التحكم وزر الإجراء."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count and read your wird right from your Home Screen, without opening the app, in your theme's colors. Also on the Lock Screen, in Control Center and with the Action Button."
+          }
+        }
+      }
+    },
+    "support.showcase.widgets.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أدوات تفاعلية"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interactive widgets"
+          }
+        }
+      }
+    },
+    "support.showcase.wird.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أذكار الصباح والمساء والنوم وغيرها جاهزة، أو أنشئ وردك بنفسك. اقرأ كل ذكر وعُدّه، مع تذكير يومي في الوقت الذي تختاره."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morning, evening and sleep azkar and more are ready, or build your own. Read and count each zikr, with a daily reminder at the time you choose."
+          }
+        }
+      }
+    },
+    "support.showcase.wird.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وردك اليومي"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your daily wird"
           }
         }
       }

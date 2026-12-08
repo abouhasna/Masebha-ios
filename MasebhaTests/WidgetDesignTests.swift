@@ -56,6 +56,42 @@ final class WidgetDesignTests: XCTestCase {
         draw(WirdWidgetView(content: .wird(wird), look: look, family: .systemMedium), medium, look, "light-wird-medium")
     }
 
+    /// The two pictures of the Support page (a wird, the widgets) with their texts, as on a 6.3"
+    /// iPhone (362 pt wide), and once on a wide screen (iPhone Duo unfolded).
+    @MainActor
+    func testDrawSupportPictures() throws {
+        let theme = ThemeRegistry.defaultTheme.palette
+        let sage = try XCTUnwrap(ThemeRegistry.theme("theme9")).palette
+        drawShowcase(SupporterShowcase(palette: theme, pattern: false, language: .arabic, isSupporter: false),
+                     width: 362, rightToLeft: true, "ar")
+        drawShowcase(SupporterShowcase(palette: theme, pattern: false, language: .english, isSupporter: true),
+                     width: 362, rightToLeft: false, "en-supporter")
+        drawShowcase(SupporterShowcase(palette: sage, pattern: true, language: .english, isSupporter: true),
+                     width: 362, rightToLeft: false, "light-pattern")
+        drawShowcase(SupporterShowcase(palette: theme, pattern: false, language: .arabic, isSupporter: false),
+                     width: 780, rightToLeft: true, "ar-wide")
+    }
+
+    @MainActor
+    private func drawShowcase(_ showcase: SupporterShowcase, width: CGFloat, rightToLeft: Bool, _ name: String) {
+        let page = showcase
+            .frame(width: width)
+            .foregroundStyle(.white)
+            .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
+            .padding(20)
+            .background(Color(argb: SettingsStyle.background))
+        let renderer = ImageRenderer(content: page)
+        renderer.scale = 3
+        guard let image = renderer.uiImage else {
+            XCTFail("Could not draw \(name)")
+            return
+        }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "support-pictures-\(name)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     private func snapshot(language: String, theme: ThemePalette) -> WidgetSnapshot {
         WidgetSnapshot(day: "2026-12-08", isSupporter: true, language: language,
                        colors: .init(background: theme.counterBackground, text: theme.counterText, ring: theme.ring),

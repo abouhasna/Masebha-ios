@@ -208,6 +208,10 @@ final class SupportUITests: XCTestCase {
         XCTAssertTrue(buy.waitForExistence(timeout: 20), "The products did not load")
         XCTAssertFalse(app.element("support.manage").exists)
         screenshot(app, "S01-support-before")
+        // The pictures of the wird and the widgets, then the purchase options under them.
+        app.scrollTo(app.element("support.showcase.widgets"))
+        screenshot(app, "S01b-support-pictures")
+        app.scrollTo(buy)
         buy.tap()
         app.allowSystemAlertIfShown()
         let thanks = app.alerts["Thank you for your support"]
@@ -232,6 +236,7 @@ final class SupportUITests: XCTestCase {
         app.openSupport()
         let buy = app.buttons["support.buyMonthly"]
         XCTAssertTrue(buy.waitForExistence(timeout: 20), "The products did not load")
+        app.scrollTo(buy)
         buy.tap()
         app.allowSystemAlertIfShown()
         XCTAssertTrue(app.alerts["Thank you for your support"].waitForExistence(timeout: 20))

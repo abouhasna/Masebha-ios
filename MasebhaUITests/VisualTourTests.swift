@@ -336,7 +336,11 @@ final class VisualTourTests: XCTestCase {
         _ = app.buttons["support.buyOnce"].waitForExistence(timeout: 15)
         screenshot(app, "A60-support-screen")
         app.swipeContentUp()
-        screenshot(app, "A61-support-screen-bottom")
+        screenshot(app, "A61-support-pictures")
+        app.swipeContentUp()
+        screenshot(app, "A61b-support-pictures-lower")
+        app.swipeContentUp()
+        screenshot(app, "A61c-support-screen-bottom")
         app.goBack()
 
         app.element("more.settings").tap()
