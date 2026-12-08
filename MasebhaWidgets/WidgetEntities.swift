@@ -64,7 +64,7 @@ nonisolated struct WirdQuery: EntityQuery {
 }
 
 /// Edit widget → which dhikr (the first of the list until one is chosen).
-nonisolated struct SelectDhikrIntent: WidgetConfigurationIntent {
+struct SelectDhikrIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "widget.config.dhikr"
 
     @Parameter(title: "widget.entity.dhikr")
@@ -74,7 +74,7 @@ nonisolated struct SelectDhikrIntent: WidgetConfigurationIntent {
 }
 
 /// Edit widget → which wird (the first of the list until one is chosen).
-nonisolated struct SelectWirdIntent: WidgetConfigurationIntent {
+struct SelectWirdIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "widget.config.wird"
 
     @Parameter(title: "widget.entity.wird")
@@ -85,7 +85,7 @@ nonisolated struct SelectWirdIntent: WidgetConfigurationIntent {
 
 /// The control's dhikr (Control Center, Lock Screen, Action Button).
 @available(iOS 18.0, *)
-nonisolated struct SelectDhikrControlIntent: ControlConfigurationIntent {
+struct SelectDhikrControlIntent: ControlConfigurationIntent {
     static let title: LocalizedStringResource = "widget.config.dhikr"
 
     @Parameter(title: "widget.entity.dhikr")
