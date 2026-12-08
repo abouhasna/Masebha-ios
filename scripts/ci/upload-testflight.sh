@@ -30,6 +30,10 @@ auth=(-allowProvisioningUpdates
       -authenticationKeyID "${ASC_KEY_ID}"
       -authenticationKeyIssuerID "${ASC_ISSUER_ID}")
 
+# Apple must accept the key before anything else (Xcode only says "Authentication failed").
+python3 -I scripts/ci/asc_check.py "${key}" "${ASC_KEY_ID}" "${ASC_ISSUER_ID}" \
+  tanfaa.tasbeeh tanfaa.tasbeeh.widgets
+
 rm -rf build/Masebha.xcarchive build/export build/export-local build/ipa-check
 mkdir -p build
 
