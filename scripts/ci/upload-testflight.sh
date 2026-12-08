@@ -72,7 +72,9 @@ PLIST
 codesign --force --sign - --entitlements build/AppGroup.entitlements "${widgets}"
 codesign --force --sign - --entitlements build/AppGroup.entitlements "${app}"
 
-signing_help="If the message is about the App Group: developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → App Groups → + → ${group}; then on the identifiers tanfaa.tasbeeh and tanfaa.tasbeeh.widgets, turn on App Groups and tick ${group}."
+# An API key cannot register an App Group (Xcode then only says "Authentication failed"): it is
+# set up once on the developer website, after which the key creates the profiles by itself.
+signing_help="'Authentication failed' with a valid key (checked above) means the App Group is not set up: developer.apple.com → Certificates, IDs & Profiles → Identifiers: + → App Groups → ${group}; + → App IDs → App → explicit bundle id tanfaa.tasbeeh.widgets with App Groups ticked; then on tanfaa.tasbeeh.widgets and tanfaa.tasbeeh: App Groups → Configure → tick ${group} → Save."
 
 # ExportOptions for a destination: "export" (an .ipa on this machine) or "upload" (App Store Connect).
 export_options() {
