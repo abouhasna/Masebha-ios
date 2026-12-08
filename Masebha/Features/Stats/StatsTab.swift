@@ -123,6 +123,8 @@ struct StatsView: View {
                 }
                 .pickerStyle(.segmented)
                 .fixedSize()
+                // Apple's control in its dark style on a dark card: both choices stay readable.
+                .environment(\.colorScheme, ColorMath.isLight(environment.palette.card) ? .light : .dark)
                 .accessibilityIdentifier("stats.calendar")
             }
             HStack {
@@ -231,11 +233,17 @@ private struct StatsChart<Accessory: View>: View {
                             .fill(color)
                             .frame(width: 18, height: max(2, Self.maxBarHeight * CGFloat(count) / CGFloat(highest)))
                             .opacity(latest ? 1 : 0.55)
-                        Text(bar.label)
-                            .appFont(11, .regular)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .opacity(latest ? 1 : 0.75)
+                        // Every name gets room for two lines ("جمادى الآخرة" wraps instead of
+                        // running into its neighbor), so all the bars stay on the same line.
+                        ZStack(alignment: .top) {
+                            Text(verbatim: "0\n0").hidden()
+                            Text(bar.label)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.7)
+                                .opacity(latest ? 1 : 0.75)
+                        }
+                        .appFont(11, .regular)
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .combine)
