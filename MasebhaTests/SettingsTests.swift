@@ -102,6 +102,53 @@ struct SettingsTests {
         #expect(settings.showsPattern(isSupporter: true) == true)
     }
 
+    /// Support ended, then Advanced colors → Save: the new colors show at once (they used to be
+    /// saved behind the locked theme and never shown), and both screens are what the user saw.
+    @Test func colorsSavedUnderALockedSupporterThemeAreShown() {
+        let defaults = freshDefaults()
+        let settings = AppSettings(defaults: defaults)
+        settings.applyTheme(ThemeRegistry.theme("theme6")!)
+        let standard = ThemeRegistry.defaultTheme.palette
+
+        var draft = settings.effectivePalette(isSupporter: false)   // what the editor opens with
+        #expect(draft == standard)
+        draft.background = 0xFFFF_0000
+        settings.saveColors(draft, slots: ColorSlot.listScreen, isSupporter: false)
+
+        var expected = standard
+        expected.background = 0xFFFF_0000
+        #expect(settings.effectivePalette(isSupporter: false) == expected)
+        #expect(settings.themeKey == "theme1")
+        // Supporting again keeps the colors the user chose: no mix with the old supporter theme.
+        #expect(settings.effectivePalette(isSupporter: true) == expected)
+        #expect(settings.showsPattern(isSupporter: true) == false)
+        // Saved for the next launch.
+        let reloaded = AppSettings(defaults: defaults)
+        #expect(reloaded.themeKey == "theme1")
+        #expect(reloaded.effectivePalette(isSupporter: false) == expected)
+    }
+
+    /// Everyone else: only the visible screen's colors change, and the theme stays.
+    @Test func savingColorsKeepsTheThemeOtherwise() {
+        let cases: [(theme: String, isSupporter: Bool)] = [("theme6", true), ("theme3", false), ("theme3", true)]
+        for (key, isSupporter) in cases {
+            let settings = AppSettings(defaults: freshDefaults())
+            let theme = ThemeRegistry.theme(key)!
+            settings.applyTheme(theme)
+
+            var draft = settings.effectivePalette(isSupporter: isSupporter)
+            draft.ring = 0xFF12_3456        // counter screen
+            draft.card = 0xFF65_4321        // list screen, not saved from the counter tab
+            settings.saveColors(draft, slots: ColorSlot.counterScreen, isSupporter: isSupporter)
+
+            var expected = theme.palette
+            expected.ring = 0xFF12_3456
+            #expect(settings.themeKey == key)
+            #expect(settings.palette == expected)
+            #expect(settings.effectivePalette(isSupporter: isSupporter) == expected)
+        }
+    }
+
     @Test func lockedSupporterFontShowsTheDefaultButKeepsTheChoice() {
         let settings = AppSettings(defaults: freshDefaults())
         settings.fontKey = "cairo"

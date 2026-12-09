@@ -134,6 +134,20 @@ final class AppSettings {
         themeKey = theme.key
     }
 
+    /// Advanced colors → Save: writes the colors of one screen (`slots`) from `draft`; the theme
+    /// key stays. One exception: someone whose supporter theme is locked (their support ended)
+    /// sees, and edits, the default theme. Saving then starts from the default theme and drops the
+    /// supporter theme, so what they see is what is saved, on both screens (otherwise the locked
+    /// theme would keep hiding the new colors). Only in that case does the supporter theme not
+    /// come back by itself when they support again; they pick it again in Themes.
+    func saveColors(_ draft: ThemePalette, slots: [ColorSlot], isSupporter: Bool) {
+        let lockedTheme = ThemeRegistry.isPaid(themeKey) && !isSupporter
+        var colors = effectivePalette(isSupporter: isSupporter)
+        for slot in slots { colors[slot] = draft[slot] }
+        palette = colors   // the colors first: a stop in between still shows the default theme
+        if lockedTheme { themeKey = ThemeRegistry.defaultKey }
+    }
+
     private func savePalette() {
         for slot in ColorSlot.allCases {
             defaults.set(Int(palette[slot]), forKey: slot.rawValue)

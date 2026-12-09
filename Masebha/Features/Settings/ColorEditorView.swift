@@ -83,11 +83,10 @@ struct ColorEditorView: View {
                 set: { draft[slot] = ColorMath.opaque($0.argb()) })
     }
 
-    /// Saves only the colors of the visible tab. The theme key stays (like Android).
+    /// Saves only the colors of the visible tab (see `AppSettings.saveColors` for a locked
+    /// supporter theme).
     private func save() {
-        var palette = environment.settings.palette
-        for slot in slots { palette[slot] = draft[slot] }
-        environment.settings.palette = palette
+        environment.settings.saveColors(draft, slots: slots, isSupporter: environment.entitlements.isSupporter)
         saved = true
     }
 

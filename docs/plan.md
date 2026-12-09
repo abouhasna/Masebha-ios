@@ -33,7 +33,7 @@ Agreed with the owner on 2026-11-11. The reference for Android behavior is the A
 | Sounds | Redesign the tap sound to feel native and premium. Sounds respect the Silent switch |
 | Vibration | Core Haptics, keeping the same duration settings so backups stay compatible |
 | Design | Small native tweaks are allowed where the Android design would feel cheap on iPhone. Keep the app identity and colors |
-| Colors | Use the system color picker. Losing supporter status never overwrites saved colors (fixes Android D5) |
+| Colors | Use the system color picker. Losing supporter status never overwrites saved colors (fixes Android D5). Exception (owner, 2026-12-09): a former supporter who saves new colors in Advanced colors while the supporter theme is locked starts from the default theme they see, and the supporter theme is dropped then (`AppSettings.saveColors`); otherwise the locked theme hid the saved colors |
 | Orientation | Portrait only for now. Android allows rotation |
 
 ## Data model improvements over Android
