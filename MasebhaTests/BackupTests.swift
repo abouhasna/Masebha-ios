@@ -48,6 +48,7 @@ struct BackupTests {
 
         // Adhkar: replaced, ids and positions kept, Android's normalizations applied.
         let adhkar = try environment.store.allDhikr()
+        #expect(try environment.store.counts(on: "2026-11-17").isEmpty)   // this file has no daily counts
         #expect(adhkar.map(\.id) == [3, 7, 9])
         #expect(adhkar.map(\.name) == ["سبحان الله", "الحمد لله", "أستغفر الله"])
         #expect(adhkar.map(\.total) == [1234, 0, 100_250])
@@ -267,7 +268,7 @@ struct BackupTests {
                                 days: [])
         #expect(throws: (any Error).self) {
             try environment.backupStore.replace(dhikr: [Dhikr(id: 50, name: "New", total: 0, loopSize: 33, position: 0,
-                                                             lastOpenedAt: nil, timerDelayMs: 1000)], wird: broken)
+                                                             lastOpenedAt: nil, timerDelayMs: 1000)], daily: [], wird: broken)
         }
         let after = try environment.backupStore.read()
         #expect(after.dhikr == before.dhikr)
@@ -333,6 +334,79 @@ struct BackupTests {
         #expect(!BackupCodec.isDayKey("26-11-09"))
         #expect(!BackupCodec.isDayKey("2026/11/09"))
         #expect(!BackupCodec.isDayKey("٢٠٢٦-١١-٠٩"))
+    }
+
+    // MARK: Daily counts (Android: "daily", every day of every dhikr)
+
+    /// The Android fixture with a "daily" section (dhikr 12 was deleted; its counts stay).
+    private func androidFile(daily: JSONValue) throws -> Data {
+        var object = try androidObject()
+        object["daily"] = daily
+        return try data(object)
+    }
+
+    private func row(_ id: Int64, _ date: String, _ count: Int64) -> JSONValue {
+        .object(["zeker_id": .int(id), "date": .string(date), "count": .int(count)])
+    }
+
+    @Test func androidsDailyCountsAreImported() throws {
+        let environment = try makeEnvironment()
+        let old = try environment.store.add(name: "Old", loopSize: 33, initialTotal: 0)
+        try environment.store.applyDelta(5, to: old.id, day: "2026-11-09")
+        try environment.importBackup(BackupCodec.decode(androidFile(daily: .array([
+            row(3, "20261109", 40), row(3, "20261110", 99), row(7, "20261110", 0), row(12, "20261110", 6),
+        ]))))
+        // Today's counts on the cards and in the counter.
+        #expect(try environment.store.counts(on: "2026-11-10") == [3: 99, 7: 0, 12: 6])
+        #expect(try environment.store.todayCount(id: 3, day: "2026-11-10") == 99)
+        // The statistics: only the backup's days, the deleted dhikr's counts included.
+        let today = try #require(StatsDay(key: "2026-11-10"))
+        #expect(try environment.store.dailyCounts(upTo: today).map(\.count) == [40, 105])
+        #expect(try environment.store.allDhikr().map(\.total) == [1234, 0, 100_250])   // totals come from the list
+
+        // A new dhikr never takes over the counts of the deleted one.
+        let new = try environment.store.add(name: "New", loopSize: 33, initialTotal: 0)
+        #expect(new.id == 13)
+        #expect(try environment.store.dailyCounts(of: new.id, upTo: today).isEmpty)
+    }
+
+    @Test func dailyCountsAreExportedTheAndroidWay() throws {
+        let first = try makeEnvironment()
+        let a = try first.store.add(name: "A", loopSize: 33, initialTotal: 0)
+        let gone = try first.store.add(name: "Gone", loopSize: 33, initialTotal: 0)
+        try first.store.applyDelta(3, to: a.id, day: "2026-12-07")
+        try first.store.applyDelta(4, to: a.id, day: "2026-12-08")
+        try first.store.applyDelta(5, to: gone.id, day: "2026-12-08")
+        try first.store.delete(id: gone.id)
+        let url = try first.exportBackup(now: now)
+        let root = try #require(try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url)).object)
+        #expect(root["daily"] == .array([row(a.id, "20261207", 3), row(a.id, "20261208", 4), row(gone.id, "20261208", 5)]))
+
+        let second = try makeEnvironment()
+        try second.importBackup(try second.readBackup(at: url))
+        #expect(try second.backupStore.read().daily == first.backupStore.read().daily)
+        #expect(try second.store.todayCount(id: a.id, day: "2026-12-08") == 4)
+    }
+
+    /// Files made before the daily counts were in backups: the statistics start empty (Android).
+    @Test func anOlderBackupEmptiesTheStatistics() throws {
+        let environment = try makeEnvironment()
+        try environment.importBackup(BackupCodec.decode(androidFile(daily: .array([row(3, "20261110", 99)]))))
+        try environment.importBackup(BackupCodec.decode(androidFile()))
+        #expect(try environment.backupStore.read().daily.isEmpty)
+    }
+
+    @Test func invalidDailyCountsMakeTheFileInvalid() throws {
+        let bad: [JSONValue] = [
+            .object([:]), .array([.int(1)]),
+            .array([row(3, "2026-11-10", 1)]), .array([row(3, "20261310", 1)]), .array([row(3, "٢٠٢٦١١١٠", 1)]),
+            .array([row(3, "20261110", 1), row(3, "20261110", 2)]),
+            .array([.object(["zeker_id": .int(3), "date": .string("20261110")])]),
+        ]
+        for daily in bad {
+            let file = try androidFile(daily: daily)
+            #expect(throws: BackupError.self) { try BackupCodec.decode(file) }
+        }
     }
 
     // MARK: Wird reminders (Android: "reminders" inside the wird section, wird id → minutes)

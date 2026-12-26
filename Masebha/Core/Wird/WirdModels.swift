@@ -12,6 +12,12 @@ nonisolated enum WirdItemStatus: Int, Sendable {
 /// Progress of a wird on one day (wirdDay.state). No row for the day also means "not started".
 nonisolated enum WirdDayState: Int, Sendable {
     case notStarted = 0, started = 1, done = 2
+
+    /// Goal mode: a dhikr's status on the azkar list. One loop today completes it (Android's rule).
+    static func ofGoal(today: Int, loopSize: Int) -> WirdDayState {
+        if today >= loopSize { return .done }
+        return today > 0 ? .started : .notStarted
+    }
 }
 
 /// A wird as shown on the list.
@@ -24,6 +30,7 @@ nonisolated struct WirdSummary: Identifiable, Equatable, Sendable {
     let state: WirdDayState
     /// Its daily reminder, in minutes after midnight (nil = none).
     var reminderMinute: Int? = nil
+    var createdAt = Date(timeIntervalSince1970: 0)
 }
 
 /// A wird's daily reminder, as iOS is asked to show it.

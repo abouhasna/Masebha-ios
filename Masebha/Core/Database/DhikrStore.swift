@@ -34,24 +34,26 @@ nonisolated final class DhikrStore: Sendable {
         }
     }
 
-    /// Sum of all lifetime counts (the "Total" in the More tab).
+    /// Sum of all lifetime counts (the "Total" of the statistics).
     func grandTotal() throws -> Int {
         try writer.read { db in
             try Int.fetchOne(db, sql: "SELECT COALESCE(SUM(total), 0) FROM dhikr") ?? 0
         }
     }
 
-    /// Each day's count from `from` to `to` (day keys, both included), summed over all adhkar,
-    /// deleted ones too (≈ CounterStore.readDailySums). Days without counts are left out.
-    func dailySums(from: String, to: String) throws -> [String: Int] {
+    /// The count of each day up to `today`, oldest first (≈ CounterStore.readDaily): of one dhikr,
+    /// or of all adhkar, deleted ones included (those taps were made). Days without taps are left
+    /// out; a day whose count was reset or undone is there with 0.
+    func dailyCounts(of id: Int64? = nil, upTo today: StatsDay) throws -> [DayCount] {
         try writer.read { db in
-            var sums: [String: Int] = [:]
-            for row in try Row.fetchAll(db, sql: """
-                SELECT day, SUM(count) AS total FROM dailyCount WHERE day BETWEEN ? AND ? GROUP BY day
-                """, arguments: [from, to]) {
-                sums[row["day"]] = row["total"]
+            let filter = id == nil ? "" : "AND dhikrId = ?"
+            var arguments: StatementArguments = [today.key]
+            if let id { arguments += [id] }
+            return try Row.fetchAll(db, sql: """
+                SELECT day, SUM(count) AS total FROM dailyCount WHERE day <= ? \(filter) GROUP BY day ORDER BY day
+                """, arguments: arguments).compactMap { row in
+                StatsDay(key: row["day"]).map { DayCount(day: $0, count: row["total"]) }
             }
-            return sums
         }
     }
 

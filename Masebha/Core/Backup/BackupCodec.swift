@@ -6,12 +6,23 @@ nonisolated struct BackupFile: Equatable, Sendable {
 
     /// Ids and positions exactly as in the file.
     var dhikr: [Dhikr]
+    /// The count of each day (the statistics and today's counts), rows of deleted adhkar included.
+    /// Empty for a file made before they were in backups: the statistics then start empty.
+    var daily: [DailyRow] = []
     /// Android `ColorsPrefs` values (signed 32-bit ARGB) by key. nil = the file has no colors.
     var colors: [String: Int64]?
     /// Android preference values by key, with the type they were stored with.
     var settings: [String: JSONValue]
     /// nil = the file has no wird section: the current wird data is kept.
     var wird: WirdBackup?
+}
+
+/// One dhikr's count on one day (Android's daily_dhikr_stats).
+nonisolated struct DailyRow: Equatable, Sendable {
+    var dhikrID: Int64
+    /// "yyyy-MM-dd", as in the database. In the file it is Android's "yyyyMMdd".
+    var day: String
+    var count: Int
 }
 
 /// The three wird tables, row by row (Android's columns).
@@ -97,6 +108,8 @@ nonisolated enum BackupCodec {
                          timerDelayMs: TimerDelay.sanitized(try row.int("timer_delay_ms")))
         }
 
+        let daily = try decodeDaily(root["daily"])
+
         var colors: [String: Int64]?
         if let object = root["colors"]?.object {
             var found: [String: Int64] = [:]
@@ -110,7 +123,32 @@ nonisolated enum BackupCodec {
         if let section = root["wird"], section != .null {
             wird = try decodeWird(section)
         }
-        return BackupFile(dhikr: dhikr, colors: colors, settings: root["settings"]?.object ?? [:], wird: wird)
+        return BackupFile(dhikr: dhikr, daily: daily, colors: colors, settings: root["settings"]?.object ?? [:],
+                          wird: wird)
+    }
+
+    /// Absent in files made before the statistics (Android 49, iOS build 37). A dhikr id that is
+    /// not in the list is normal: a deleted dhikr's counts stay in the statistics.
+    private static func decodeDaily(_ value: JSONValue?) throws -> [DailyRow] {
+        guard let value, value != .null else { return [] }
+        guard let rows = value.array else { throw BackupError.invalid("daily") }
+        var seen = Set<String>()
+        return try rows.map { value in
+            let row = try Fields(value, table: "daily")
+            let id = try row.int64("zeker_id")
+            let date = try row.string("date")
+            guard let day = dayKey(androidDate: date), seen.insert("\(id)|\(day)").inserted else {
+                throw BackupError.invalid("daily \(id) \(date)")
+            }
+            return DailyRow(dhikrID: id, day: day, count: max(0, try row.int("count")))
+        }
+    }
+
+    /// "20261218" → "2026-12-18"; nil if it is not a date.
+    private static func dayKey(androidDate text: String) -> String? {
+        guard text.count == 8, text.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+        let key = "\(text.prefix(4))-\(text.dropFirst(4).prefix(2))-\(text.suffix(2))"
+        return StatsDay(key: key) == nil ? nil : key
     }
 
     private static func decodeWird(_ section: JSONValue) throws -> WirdBackup {
@@ -203,6 +241,10 @@ nonisolated enum BackupCodec {
                     "last_opened_at": .int(dhikr.lastOpenedAt.map(WirdStore.ms) ?? 0),
                     "timer_delay_ms": .int(Int64(dhikr.timerDelayMs)),
                 ])
+            }),
+            "daily": .array(file.daily.map { row in
+                .object(["zeker_id": .int(row.dhikrID), "date": .string(row.day.replacingOccurrences(of: "-", with: "")),
+                         "count": .int(Int64(row.count))])
             }),
             "settings": .object(file.settings),
         ]

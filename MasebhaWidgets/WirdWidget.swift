@@ -57,6 +57,7 @@ nonisolated struct WirdProvider: AppIntentTimelineProvider {
         let look = WidgetLook(saved)
         guard let saved else { return WirdEntry(date: date, look: look, content: .empty) }
         guard saved.isSupporter else { return WirdEntry(date: date, look: look, content: .locked) }
+        guard saved.needsApp != true else { return WirdEntry(date: date, look: look, content: .openApp) }
         let day = DayKey.of(date)
         let chosen = configuration.wird.flatMap { saved.wird(Int64($0.id), on: day) }
         guard let wird = chosen ?? saved.wirds.first.flatMap({ saved.wird($0.id, on: day) }) else {

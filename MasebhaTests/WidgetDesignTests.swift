@@ -42,6 +42,8 @@ final class WidgetDesignTests: XCTestCase {
             draw(DhikrWidgetView(content: .locked, look: look, family: .systemSmall), small, look, "\(language)-locked-small")
             draw(WirdWidgetView(content: .locked, look: look, family: .systemMedium), medium, look, "\(language)-locked-medium")
             draw(DhikrWidgetView(content: .empty, look: look, family: .systemSmall), small, look, "\(language)-empty-small")
+            draw(DhikrWidgetView(content: .openApp, look: look, family: .systemSmall), small, look, "\(language)-open-app-small")
+            draw(WirdWidgetView(content: .openApp, look: look, family: .systemMedium), medium, look, "\(language)-open-app-medium")
         }
 
         // A light supporter theme (Sage Ivory).

@@ -21,7 +21,7 @@ nonisolated final class WirdStore: Sendable {
     func summaries(day: String) throws -> [WirdSummary] {
         try writer.read { db in
             try Row.fetchAll(db, sql: """
-                SELECT w.id, w.name, w.reminderMinute,
+                SELECT w.id, w.name, w.reminderMinute, w.createdAt,
                        (SELECT COUNT(*) FROM wirdItem i WHERE i.wirdId = w.id) AS itemCount,
                        (SELECT COUNT(*) FROM wirdItem i WHERE i.wirdId = w.id AND i.status != 0) AS finished,
                        COALESCE(d.state, 0) AS state
@@ -32,10 +32,36 @@ nonisolated final class WirdStore: Sendable {
                 WirdSummary(id: row["id"], name: row["name"], itemCount: row["itemCount"],
                             finishedCount: row["finished"],
                             state: WirdDayState(rawValue: row["state"]) ?? .notStarted,
-                            reminderMinute: row["reminderMinute"])
+                            reminderMinute: row["reminderMinute"],
+                            createdAt: Date(timeIntervalSince1970: Double(row["createdAt"] as Int64) / 1000))
             }
         }
     }
+
+    // MARK: Statistics
+
+    /// The days with at least one tap in a wird, deleted wirds included: they count for the streak.
+    func activeDays() throws -> Set<StatsDay> {
+        try writer.read { db in
+            Set(try String.fetchAll(db, sql: "SELECT DISTINCT day FROM wirdDay WHERE taps > 0")
+                .compactMap(StatsDay.init(key:)))
+        }
+    }
+
+    /// The days each wird was completed up to `today`, by wird id, deleted wirds included.
+    func completedDays(upTo today: StatsDay) throws -> [Int64: Set<StatsDay>] {
+        try writer.read { db in
+            var completed: [Int64: Set<StatsDay>] = [:]
+            for row in try Row.fetchAll(db, sql: "SELECT wirdId, day FROM wirdDay WHERE state = ? AND day <= ?",
+                                        arguments: [WirdDayState.done.rawValue, today.key]) {
+                guard let day = StatsDay(key: row["day"]) else { continue }
+                completed[row["wirdId"], default: []].insert(day)
+            }
+            return completed
+        }
+    }
+
+    // MARK: One wird
 
     /// The wird's name, or nil if it does not exist or was deleted.
     func name(of id: Int64) throws -> String? {

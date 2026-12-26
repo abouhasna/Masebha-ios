@@ -21,6 +21,7 @@ struct SettingsTests {
         #expect(settings.fontKey == "ibmplexsansarabic")
         #expect(settings.fontSize == 30)
         #expect(settings.resumeLoop == false)
+        #expect(settings.goalMode == false && settings.goalTipDone == false)
         #expect(settings.vibrateOnLoop == true)
         #expect(settings.vibrateOnTap == false)
         #expect(settings.tapVibrationMs == 180)
@@ -36,6 +37,7 @@ struct SettingsTests {
         settings.language = .english
         settings.fontSize = 42
         settings.resumeLoop = true
+        settings.goalMode = true
         settings.hijriOffset = -2
         settings.reminderTitle = "Dhikr"
         settings.applyTheme(ThemeRegistry.theme("theme4")!)
@@ -44,6 +46,8 @@ struct SettingsTests {
         #expect(reloaded.language == .english)
         #expect(reloaded.fontSize == 42)
         #expect(reloaded.resumeLoop == true)
+        #expect(reloaded.goalMode == true)
+        #expect(reloaded.goalTipDone == true)   // he found it: the tip is not needed anymore
         #expect(reloaded.hijriOffset == -2)
         #expect(reloaded.reminderTitle == "Dhikr")
         #expect(reloaded.themeKey == "theme4")

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The home screen: the user's adhkar as cards (≈ MainActivity + MyAdapter on Android).
-/// Tap a card to count, ⋮ for edit / reset / reorder / delete.
+/// Tap a card to count, ⋮ for edit / a count made outside the app / reset / reorder / delete.
 /// Reordering: press and hold a card, then drag it (iOS lifts it, like Android), at any time.
 /// "⋮ → Reorder" opens a reorder mode that makes this visible: a ≡ on every card, a hint, and
 /// cards that do not open while it is on. Every move is saved immediately.
@@ -9,10 +9,14 @@ struct AzkarListView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.scenePhase) private var scenePhase
     let onOpen: (Int64) -> Void
+    let onSupport: () -> Void
+    let onSettings: () -> Void
 
     @State private var items: [Dhikr] = []
+    @State private var todayCounts: [Int64: Int] = [:]
     @State private var now = Date()
     @State private var editor: DhikrEditorMode?
+    @State private var outsideCount: Dhikr?
     @State private var pendingReset: Dhikr?
     @State private var pendingDelete: Dhikr?
     @State private var errorMessage: String?
@@ -20,10 +24,19 @@ struct AzkarListView: View {
 
     var body: some View {
         let palette = environment.palette
+        let settings = environment.settings
         List {
+            if !settings.goalTipDone && !reordering {
+                GoalTip(palette: palette, onOpen: onSettings) { withAnimation { settings.goalTipDone = true } }
+                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
             ForEach(items) { item in
-                DhikrCard(dhikr: item, palette: palette, now: now, isReordering: reordering,
+                DhikrCard(dhikr: item, palette: palette, now: now,
+                          goalToday: settings.goalMode ? todayCounts[item.id] ?? 0 : nil, isReordering: reordering,
                           onEdit: { editor = .edit(item) },
+                          onOutsideCount: { outsideCount = item },
                           onReset: { pendingReset = item },
                           onReorder: startReordering,
                           onDelete: { pendingDelete = item })
@@ -65,18 +78,19 @@ struct AzkarListView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            // The title area (not a bar button), so iOS 26 does not wrap it in a glass capsule.
-            ToolbarItem(placement: .principal) {
-                HijriHeader(color: ColorMath.readableIcon(accent: palette.toolsAccent, on: palette.tools),
-                            offset: environment.settings.hijriOffset,
-                            language: environment.settings.language, now: now)
-            }
-        }
+        .modifier(AzkarToolbar(palette: palette, hijriOffset: settings.hijriOffset, language: settings.language,
+                               now: now, onSupport: onSupport))
         .themedNavigationBar(palette.tools)
         .sheet(item: $editor) { mode in
             DhikrEditorSheet(mode: mode) { output in
                 try save(output, mode: mode)
+            }
+            .appLanguageAndFont(environment)
+        }
+        .sheet(item: $outsideCount) { item in
+            OutsideCountSheet(dhikr: item) { count in
+                try environment.store.applyDelta(count, to: item.id, day: DayKey.today())
+                reload()
             }
             .appLanguageAndFont(environment)
         }
@@ -114,6 +128,7 @@ struct AzkarListView: View {
         now = Date()
         do {
             items = try environment.store.allDhikr()
+            todayCounts = try environment.store.counts(on: DayKey.today())
         } catch {
             errorMessage = tr("error.load")
         }
@@ -163,25 +178,4 @@ struct AzkarListView: View {
 /// Turns an optional into the Bool binding an alert needs.
 func isPresented<T>(_ value: Binding<T?>) -> Binding<Bool> {
     Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
-}
-
-/// Weekday and Hijri date in the toolbar (≈ the Android toolbar header).
-struct HijriHeader: View {
-    let color: ARGB
-    let offset: Int
-    let language: AppLanguage
-    let now: Date
-
-    var body: some View {
-        VStack(alignment: .center, spacing: 0) {
-            Text(HijriDate.weekday(for: now, language: language))
-                .appFont(13, .medium)
-                .opacity(0.9)
-            Text(HijriDate.text(for: now, offsetDays: offset, language: language))
-                .appFont(17, .bold)
-                .accessibilityIdentifier("list.hijriDate")
-        }
-        .foregroundStyle(Color(argb: color))
-        .fixedSize()
-    }
 }

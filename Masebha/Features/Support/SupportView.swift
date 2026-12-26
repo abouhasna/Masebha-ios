@@ -3,8 +3,9 @@ import StoreKit
 
 enum SupportStyle {
     static let gold: ARGB = 0xFFF5_C542
+    /// Text on the gold button.
+    static let onGold: ARGB = 0xFF1E_1E1E
 }
-
 
 /// "Support the app" (≈ SupportActivity): what supporters get, the two ways to support with
 /// live App Store prices, restore, manage the subscription, and contact.
@@ -111,7 +112,7 @@ struct SupportView: View {
                     option(store, product: monthly, title: tr("support.monthly"),
                            price: tr("support.monthly.price", monthly.displayPrice),
                            hint: tr("support.monthly.hint"), owned: entitlements.hasSubscription,
-                           id: "support.buyMonthly")
+                           highlighted: true, id: "support.buyMonthly")
                 }
                 if let once = store.products[SupporterProduct.once] {
                     option(store, product: once, title: tr("support.once"), price: once.displayPrice,
@@ -122,9 +123,12 @@ struct SupportView: View {
         }
     }
 
+    /// `highlighted`: a gold button with dark text (the subscription, until the user has it).
     private func option(_ store: SupportStore, product: Product, title: String, price: String, hint: String,
-                        owned: Bool, id: String) -> some View {
-        Button {
+                        owned: Bool, highlighted: Bool = false, id: String) -> some View {
+        let gold = highlighted && !owned
+        let accent = Color(argb: gold ? SupportStyle.onGold : SupportStyle.gold)
+        return Button {
             buy(product.id)
         } label: {
             VStack(alignment: .leading, spacing: 6) {
@@ -133,26 +137,27 @@ struct SupportView: View {
                         .appFont(17, .bold)
                     Spacer(minLength: 8)
                     if store.busyProductID == product.id {
-                        ProgressView().tint(.white)
+                        ProgressView().tint(gold ? Color(argb: SupportStyle.onGold) : .white)
                     } else if owned {
                         Text(tr("support.owned"))
                             .appFont(15, .bold)
-                            .foregroundStyle(Color(argb: SupportStyle.gold))
+                            .foregroundStyle(accent)
                     } else {
                         Text(price)
                             .appFont(17, .bold)
-                            .foregroundStyle(Color(argb: SupportStyle.gold))
+                            .foregroundStyle(accent)
                     }
                 }
                 Text(hint)
                     .appFont(13, .regular)
-                    .opacity(0.7)
+                    .opacity(gold ? 0.8 : 0.7)
                     .multilineTextAlignment(.leading)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(gold ? Color(argb: SupportStyle.onGold) : .white)
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(argb: SettingsStyle.row)))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(argb: gold ? SupportStyle.gold : SettingsStyle.row)))
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .stroke(Color(argb: SupportStyle.gold).opacity(owned ? 0.6 : 0.3), lineWidth: 1)

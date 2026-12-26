@@ -45,21 +45,24 @@ struct MainTabView: View {
     }
 }
 
-/// Navigation of the Azkar tab: the list, and the counter screen pushed on top of it.
+/// Navigation of the Azkar tab: the list, and on top of it the counter, or the Support screen
+/// (the top bar) or Settings (the tip about goal mode).
 struct AzkarTab: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.requestReview) private var requestReview
-    @State private var path: [CounterRoute] = []
+    @State private var path: [AzkarRoute] = []
 
     var body: some View {
         NavigationStack(path: $path) {
-            AzkarListView { id in
-                // Replace instead of append: a fast double tap can never open two counter screens.
-                if path.isEmpty { path = [CounterRoute(dhikrID: id)] }
-            }
-            .navigationDestination(for: CounterRoute.self) { route in
-                CounterView(dhikrID: route.dhikrID)
-            }
+            AzkarListView(onOpen: { open(.counter($0)) }, onSupport: { open(.support) },
+                          onSettings: { open(.settings) })
+                .navigationDestination(for: AzkarRoute.self) { route in
+                    switch route {
+                    case .counter(let dhikrID): CounterView(dhikrID: dhikrID)
+                    case .support: SupportView()
+                    case .settings: SettingsView()
+                    }
+                }
         }
         .modifier(TabContentTint())
         .onChange(of: AppRouting.shared.dhikrToOpen, initial: true) { _, dhikrID in
@@ -67,20 +70,26 @@ struct AzkarTab: View {
             guard let dhikrID else { return }
             AppRouting.shared.dhikrToOpen = nil
             guard (try? environment.store.dhikr(id: dhikrID)) != nil else { return }
-            path = [CounterRoute(dhikrID: dhikrID)]
+            path = [.counter(dhikrID)]
         }
         .onChange(of: path) { old, new in
             // Back from counting, once, from the 7th launch: Apple's own rating prompt (Apple
             // decides whether it really shows; it never shows more than 3 times a year).
-            if !old.isEmpty && new.isEmpty && environment.takeReviewTurn() {
-                requestReview()
-            }
+            guard case .counter? = old.last, new.isEmpty else { return }
+            if environment.takeReviewTurn() { requestReview() }
         }
+    }
+
+    /// Replace instead of append: a fast double tap can never open two screens.
+    private func open(_ route: AzkarRoute) {
+        if path.isEmpty { path = [route] }
     }
 }
 
-struct CounterRoute: Hashable {
-    let dhikrID: Int64
+enum AzkarRoute: Hashable {
+    case counter(Int64)
+    case support
+    case settings
 }
 
 /// Buttons inside a tab ("Done", back arrows) use the theme's toolbar accent, made readable on

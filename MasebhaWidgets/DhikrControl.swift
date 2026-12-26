@@ -45,6 +45,10 @@ nonisolated struct DhikrControlProvider: AppIntentControlValueProvider {
             return DhikrControlValue(dhikrID: 0, title: look.tr("app.name"), detail: look.tr("widget.locked.title"),
                                      isLocked: true)
         }
+        guard saved.needsApp != true else {
+            return DhikrControlValue(dhikrID: 0, title: look.tr("app.name"), detail: look.tr("widget.open_app"),
+                                     isLocked: false)
+        }
         let day = DayKey.today()
         let chosen = configuration.dhikr.flatMap { saved.dhikr(Int64($0.id), on: day) }
         guard let dhikr = chosen ?? saved.adhkar.first.flatMap({ saved.dhikr($0.id, on: day) }) else {

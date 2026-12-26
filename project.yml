@@ -27,7 +27,7 @@ settings:
     # The app's bundle id; the widgets are "<id>.widgets". The sideloaded test build overrides it
     # (tanfaa.tasbeeh.dev), and everything below follows.
     BUNDLE_ID_BASE: tanfaa.tasbeeh
-    # The folder shared by the app and its widgets (what the widgets show, written by the app).
+    # The folder shared by the app and its widgets: the database, and what the widgets show.
     APP_GROUP_ID: group.$(BUNDLE_ID_BASE)
 
 targets:
@@ -70,10 +70,18 @@ targets:
           - Info.plist
           - MasebhaWidgets.entitlements
       - path: MasebhaShared
+      # The app's own database code: a widget button counts with it, in the same file.
+      - path: Masebha/Core/Database
+      - path: Masebha/Core/Wird/WirdModels.swift
+      - path: Masebha/Core/Wird/WirdStore.swift
+      - path: Masebha/Core/Counter/TimerMath.swift
+      - path: Masebha/Core/Stats/StatsDay.swift
       - path: Masebha/Core/Formatting/DayKey.swift
       - path: Masebha/Core/Formatting/NumberText.swift
       - path: Masebha/Resources/Localizable.xcstrings
         buildPhase: resources
+    dependencies:
+      - package: GRDB
     settings:
       base:
         PRODUCT_NAME: MasebhaWidgets

@@ -56,6 +56,11 @@ final class VisualTourTests: XCTestCase {
         screenshot(app, "A08-edit-sheet")
         app.buttons["editor.cancel"].tap()
 
+        app.cardMenu("الحمد لله", choose: "سبّحت اليوم خارج التطبيق؟")
+        XCTAssertTrue(app.element("outside.add").waitForExistence(timeout: 5))
+        screenshot(app, "A08b-counted-outside")
+        app.element("outside.cancel").tap()
+
         app.cardMenu("الحمد لله", choose: "حذف")
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
         screenshot(app, "A09-delete-confirmation")
@@ -163,6 +168,14 @@ final class VisualTourTests: XCTestCase {
         screenshot(app, "A26b-statistics")
         app.swipeContentUp()
         screenshot(app, "A26c-statistics-bottom")
+        for _ in 0..<2 { app.swipeContentDown() }
+        app.buttons["أشهر"].firstMatch.tap()
+        app.scrollTo(app.element("stats.yearCount"))
+        screenshot(app, "A26d-statistics-months")
+        app.scrollTo(app.element("stats.row")).tap()
+        XCTAssertTrue(app.element("stats.detail.total").waitForExistence(timeout: 5))
+        screenshot(app, "A26e-statistics-of-a-dhikr")
+        app.element("stats.detail.close").tap()
         app.tab("المزيد")
         XCTAssertTrue(app.element("more.settings").waitForExistence(timeout: 5))
         screenshot(app, "A27-more-tab")
@@ -196,6 +209,9 @@ final class VisualTourTests: XCTestCase {
         XCTAssertTrue(app.element("font.cairo").waitForExistence(timeout: 5))
         screenshot(app, "A34-fonts")
         app.goBack()
+
+        app.setSwitch("settings.goalMode", on: true)
+        screenshot(app, "A34b-settings-goal-mode")
 
         app.element("settings.colors").tap()
         // On iPhone Duo's wide inner screen the preview is bigger and Save starts below the fold.
@@ -326,6 +342,12 @@ final class VisualTourTests: XCTestCase {
         screenshot(app, "A58-wird-completed")   // at once: the message closes after about a second
         XCTAssertTrue(app.element("wird.add").waitForExistence(timeout: 6))
         screenshot(app, "A59-wird-list-done")
+
+        app.tab("الإحصائيات")
+        app.buttons.matching(NSPredicate(format: "label == 'الأوراد' AND NOT (identifier BEGINSWITH 'tab')"))
+            .allElementsBoundByIndex.first { $0.frame.midY < app.frame.midY }?.tap()
+        XCTAssertTrue(app.element("stats.wirdsToday").waitForExistence(timeout: 5))
+        screenshot(app, "A59b-statistics-wirds")
     }
 
     @MainActor

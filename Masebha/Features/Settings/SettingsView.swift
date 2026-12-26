@@ -50,6 +50,9 @@ struct SettingsView: View {
                 }
                 .settingsRowBackground()
                 .accessibilityIdentifier("settings.font")
+
+                toggle($settings.goalMode, icon: "target", title: tr("settings.goal_mode"),
+                       subtitle: tr("settings.goal_mode.summary"), id: "settings.goalMode")
             } header: {
                 sectionHeader(tr("settings.section.appearance"))
             }

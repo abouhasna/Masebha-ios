@@ -34,6 +34,16 @@ final class AppSettings {
     var palette: ThemePalette { didSet { savePalette() } }
     var fontKey: String { didSet { defaults.set(fontKey, forKey: Keys.font) } }
     var fontSize: Int { didSet { defaults.set(fontSize, forKey: Keys.fontSize) } }
+    /// Goal mode: the cards show today's status (one loop completes a dhikr) instead of the date,
+    /// and the counter continues today's loop. Not in backups, like Android.
+    var goalMode: Bool {
+        didSet {
+            defaults.set(goalMode, forKey: Keys.goalMode)
+            if goalMode { goalTipDone = true }   // the tip did its job
+        }
+    }
+    /// The tip about goal mode above the azkar was closed, or goal mode was turned on once.
+    var goalTipDone: Bool { didSet { defaults.set(goalTipDone, forKey: Keys.goalTipDone) } }
 
     // MARK: Counter
 
@@ -95,6 +105,8 @@ final class AppSettings {
         let storedFont = defaults.string(forKey: Keys.font) ?? FontRegistry.defaultKey
         fontKey = FontRegistry.all.contains { $0.key == storedFont } ? storedFont : FontRegistry.defaultKey
         fontSize = read.int(Keys.fontSize, allowed: SettingOptions.fontSizes, default: SettingOptions.defaultFontSize)
+        goalMode = read.bool(Keys.goalMode, default: false)
+        goalTipDone = read.bool(Keys.goalTipDone, default: false)
 
         resumeLoop = read.bool(Keys.resumeLoop, default: false)
         stopTimerOnLoop = read.bool(Keys.stopTimerOnLoop, default: false)
@@ -194,6 +206,8 @@ final class AppSettings {
         static let theme = "theme"
         static let font = "app_font"
         static let fontSize = "font_size"
+        static let goalMode = "goal_mode"
+        static let goalTipDone = "goal_tip_done"
         static let resumeLoop = "save_counts"
         static let stopTimerOnLoop = "dawra_stop_timer"
         static let nextDhikrOnLoop = "dawra_next_zeker"

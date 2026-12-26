@@ -3,10 +3,8 @@ import UIKit
 /// Builds the app's services at launch. If the database cannot be opened, the app shows an error
 /// screen instead of starting with empty data (it never replaces an existing database).
 enum AppStartup {
-    /// The app's services, created once per launch: by the screens, or by a widget button that
-    /// started the app in the background (WidgetActions). One database connection for both.
-    /// A failure is not kept: the next call tries again (right after the phone restarts, iOS keeps
-    /// the app's data locked until the first unlock, and a widget button may come before that).
+    /// The app's services, created once per launch. A failure is not kept: the next call tries
+    /// again (right after the phone restarts, iOS keeps the app's data locked until the first unlock).
     static var shared: Result<AppEnvironment, Error> {
         if let environment { return .success(environment) }
         let result = makeEnvironment()
@@ -21,7 +19,7 @@ enum AppStartup {
         UITestHooks.prepareBeforeLaunch()
         #endif
         do {
-            let database = try AppDatabase.openDefault()
+            let database = try DatabaseFiles.standard().openDatabase()
             let environment = AppEnvironment(settings: AppSettings(), entitlements: Entitlements(),
                                              database: database)
             Localizer.shared.setLanguage(environment.settings.language)
@@ -48,10 +46,9 @@ enum UITestHooks {
     /// Runs before anything reads the stored data.
     static func prepareBeforeLaunch() {
         guard values["UITEST_RESET"] == "1" else { return }
-        if let url = try? AppDatabase.defaultURL() {
-            for suffix in ["", "-wal", "-shm", "-journal"] {
-                try? FileManager.default.removeItem(atPath: url.path + suffix)
-            }
+        if let files = try? DatabaseFiles.standard() {
+            DatabaseFiles.remove(files.original)
+            if let shared = files.shared { DatabaseFiles.remove(shared) }
         }
         if let domain = Bundle.main.bundleIdentifier {
             UserDefaults.standard.removePersistentDomain(forName: domain)
@@ -70,6 +67,8 @@ enum UITestHooks {
         }
         if values["UITEST_SKIP_POPUPS"] == "1" {
             environment.launchPopupsEnabled = false
+            // The goal mode tip too (the list then starts with the first card), unless asked for.
+            if values["UITEST_GOAL_TIP"] != "1" { environment.settings.goalTipDone = true }
         }
         if let count = values["UITEST_LAUNCH_COUNT"].flatMap({ Int($0) }) {
             environment.settings.launchCount = count   // e.g. 13 shows the Telegram invitation

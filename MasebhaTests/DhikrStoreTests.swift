@@ -69,7 +69,7 @@ struct DhikrStoreTests {
         #expect(after.map(\.name) == ["A", "C"])
         #expect(after.map(\.position) == [0, 1])
         // Those taps were made: the day's statistics still count them (Android).
-        #expect(try store.dailySums(from: day, to: day) == [day: 7])
+        #expect(try store.dailyCounts(upTo: try #require(StatsDay(key: day))).map(\.count) == [7])
         #expect(try store.counts(on: day) == [items[0].id: 2, items[1].id: 5])
         #expect(throws: StoreError.dhikrNotFound) { try store.delete(id: items[1].id) }
     }

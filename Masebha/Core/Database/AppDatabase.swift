@@ -6,6 +6,9 @@ import GRDB
 /// Unlike the Android app, the schema has numbered migrations: each runs exactly once, in order,
 /// and GRDB records which ones already ran. A future version adds "v2", "v3", … and never edits
 /// an existing migration.
+///
+/// The app and its widgets share one file (see `DatabaseFiles`): each opens it on its own, with the
+/// same code. SQLite lets one of them write at a time; the other waits (a write takes milliseconds).
 nonisolated final class AppDatabase: Sendable {
     let writer: any DatabaseWriter
 
@@ -14,15 +17,52 @@ nonisolated final class AppDatabase: Sendable {
         try AppDatabase.migrator.migrate(writer)
     }
 
-    /// The real database: Application Support/Database/masebha.sqlite (included in iCloud backups).
-    static func openDefault() throws -> AppDatabase {
-        try open(at: defaultURL())
+    /// A database whose tables are already up to date (the widgets never change them).
+    private init(upToDate writer: any DatabaseWriter) {
+        self.writer = writer
     }
 
     static func open(at url: URL) throws -> AppDatabase {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let queue = try DatabaseQueue(path: url.path, configuration: configuration())
         return try AppDatabase(queue)
+    }
+
+    /// For the widgets: the app's database, or nil when the app has to be opened first (it has not
+    /// moved its database to the shared folder yet, or an update still has to change the tables).
+    /// Never creates a database. Call `close` when done.
+    static func openForWidgets(at url: URL?) throws -> AppDatabase? {
+        guard let url, FileManager.default.fileExists(atPath: url.path) else { return nil }
+        let queue = try DatabaseQueue(path: url.path, configuration: configuration())
+        guard try queue.read(migrator.hasCompletedMigrations) else {
+            try queue.close()
+            return nil
+        }
+        return AppDatabase(upToDate: queue)
+    }
+
+    func close() throws {
+        try writer.close()
+    }
+
+    /// Copies the database at `source`, checks the copy, then puts it at `destination` in one step:
+    /// a file at `destination` is always complete. `source` is not changed.
+    static func copy(from source: URL, to destination: URL) throws {
+        let files = FileManager.default
+        try files.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let temporary = destination.appendingPathExtension("copy")
+        DatabaseFiles.remove(temporary)
+        let original = try DatabaseQueue(path: source.path, configuration: configuration())
+        let copy = try DatabaseQueue(path: temporary.path, configuration: configuration())
+        try original.backup(to: copy)
+        let check = try copy.read { db in try String.fetchOne(db, sql: "PRAGMA integrity_check") }
+        try copy.close()
+        try original.close()
+        guard check == "ok" else {
+            DatabaseFiles.remove(temporary)
+            throw DatabaseFilesError.copyFailed
+        }
+        try files.moveItem(at: temporary, to: destination)
     }
 
     /// A fresh database in memory, for unit tests.
@@ -41,17 +81,11 @@ nonisolated final class AppDatabase: Sendable {
     }
     #endif
 
-    static func defaultURL() throws -> URL {
-        let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                                  appropriateFor: nil, create: true)
-        return support.appendingPathComponent("Database", isDirectory: true)
-            .appendingPathComponent("masebha.sqlite")
-    }
-
     private static func configuration() -> Configuration {
         var config = Configuration()
         config.foreignKeysEnabled = true  // the links between tables are enforced (a wird's azkar)
         config.label = "Masebha"
+        config.busyMode = .timeout(5)     // the app and a widget may write at the same moment: wait, do not fail
         return config
     }
 

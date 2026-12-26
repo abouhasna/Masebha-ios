@@ -9,9 +9,9 @@ nonisolated enum WidgetKinds {
     static let control = "tasbeeh.control"
 }
 
-/// What the widgets show, written by the app into the App Group folder it shares with them
-/// (WidgetBridge). The widgets only read it: every count goes through the app's own database code
-/// (the widget buttons run in the app's process, see WidgetIntents).
+/// What the widgets show, in a small file in the App Group folder shared by the app and the
+/// widgets. The app writes it (WidgetBridge); after a widget button, the widget extension writes
+/// the new counts into it (WidgetActions). The counts always come from the database.
 nonisolated struct WidgetSnapshot: Codable, Equatable, Sendable {
     /// The day ("yyyy-MM-dd") the counts below belong to.
     var day: String
@@ -22,6 +22,9 @@ nonisolated struct WidgetSnapshot: Codable, Equatable, Sendable {
     var colors: Colors
     var adhkar: [Dhikr]
     var wirds: [Wird]
+    /// Set by a widget button that could not count because the app has to be opened first (just
+    /// after some updates). The app's next snapshot does not have it.
+    var needsApp: Bool? = nil
 
     /// The theme's counter colors (0xAARRGGBB), so the widgets look like the counter screen.
     struct Colors: Codable, Equatable, Sendable {
@@ -96,13 +99,13 @@ nonisolated enum WidgetStore {
         Bundle.main.object(forInfoDictionaryKey: "AppGroup") as? String
     }
 
-    static var fileURL: URL? {
-        guard let groupID, !groupID.isEmpty,
-              let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) else {
-            return nil
-        }
-        return folder.appendingPathComponent(fileName)
+    /// The folder iOS shares between the app and the widgets. nil when this build has none.
+    static var folder: URL? {
+        guard let groupID, !groupID.isEmpty else { return nil }
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID)
     }
+
+    static var fileURL: URL? { folder?.appendingPathComponent(fileName) }
 
     static func read() -> WidgetSnapshot? {
         guard let url = fileURL, let data = try? Data(contentsOf: url) else { return nil }

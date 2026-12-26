@@ -4,6 +4,7 @@ import Foundation
 nonisolated enum DhikrForm {
     static let maxLoopDigits = 5    // up to 99,999 beads per loop
     static let maxTotalDigits = 7   // up to 9,999,999
+    static let maxOutsideDigits = 6 // up to 999,999 counted outside the app
 
     struct Output: Equatable, Sendable {
         let name: String
@@ -35,6 +36,14 @@ nonisolated enum DhikrForm {
             totalValue = value
         }
         return .success(Output(name: trimmedName, loopSize: loop, total: totalValue))
+    }
+
+    /// "Counted outside the app today?": a number above 0, or nil.
+    static func outsideCount(_ text: String) -> Int? {
+        guard let value = number(text.trimmingCharacters(in: .whitespaces), maxDigits: maxOutsideDigits), value > 0 else {
+            return nil
+        }
+        return value
     }
 
     /// Keeps only ASCII digits (also converts Arabic-Indic digits typed on an Arabic keyboard).

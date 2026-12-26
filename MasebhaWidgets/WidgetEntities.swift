@@ -97,10 +97,3 @@ struct SelectDhikrControlIntent: ControlConfigurationIntent {
         .result()
     }
 }
-
-/// The widget buttons' intents run in the app (see WidgetIntents): the app's `WidgetActions`
-/// does the counting. This empty stand-in only lets them build in the widget extension.
-enum WidgetActions {
-    static func count(dhikr id: Int64, delta: Int) {}
-    static func count(wird id: Int64) {}
-}

@@ -40,6 +40,8 @@ nonisolated enum DhikrWidgetContent: Sendable {
     case locked
     /// Nothing to show yet.
     case empty
+    /// After an update: the app has to be opened once before the widget can count.
+    case openApp
 }
 
 /// What a wird widget shows.
@@ -47,6 +49,7 @@ nonisolated enum WirdWidgetContent: Sendable {
     case wird(WidgetSnapshot.Wird)
     case locked
     case empty
+    case openApp
 }
 
 extension WidgetFamily {
@@ -92,6 +95,8 @@ struct DhikrWidgetView: View {
             LockedView(look: look, family: family)
         case .empty:
             EmptyStateView(look: look, message: look.tr("widget.empty.adhkar"), family: family)
+        case .openApp:
+            EmptyStateView(look: look, message: look.tr("widget.open_app"), family: family)
         }
     }
 }
@@ -264,6 +269,8 @@ struct WirdWidgetView: View {
             LockedView(look: look, family: family)
         case .empty:
             EmptyStateView(look: look, message: look.tr("widget.empty.wird"), family: family)
+        case .openApp:
+            EmptyStateView(look: look, message: look.tr("widget.open_app"), family: family)
         }
     }
 }

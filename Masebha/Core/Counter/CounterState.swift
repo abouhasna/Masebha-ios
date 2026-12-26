@@ -19,9 +19,12 @@ nonisolated struct CounterState: Equatable, Sendable {
 
     /// State when the screen opens. With "Resume loop", the unfinished loop continues: the current
     /// count and the session both start at `total % loopSize` (Android behavior D1, by design).
-    static func opening(total: Int, loopSize: Int, today: Int, resumeLoop: Bool) -> CounterState {
+    /// In goal mode the loop is today's instead (`today % loopSize`), whatever "Resume loop" says:
+    /// one loop a day is the goal, so the ring always agrees with the status on the card.
+    static func opening(total: Int, loopSize: Int, today: Int, resumeLoop: Bool, goalMode: Bool = false) -> CounterState {
         let size = max(1, loopSize)
-        let current = resumeLoop ? max(0, total) % size : 0
+        let from = goalMode ? today : (resumeLoop ? total : 0)
+        let current = max(0, from) % size
         return CounterState(total: max(0, total), current: current, loops: 0, session: current,
                             today: max(0, today), loopSize: size)
     }

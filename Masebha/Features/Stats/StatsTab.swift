@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// The Statistics tab (≈ StatsPage on Android), free for everyone: the total of all azkar with
-/// "Reset all", and the counts of the last 7 days, 7 weeks and 7 months with this year's count.
+/// The Statistics tab (≈ StatsPage on Android), free for everyone. From the top: the streak, the
+/// total with the next milestone, a chart, four numbers, and the azkar by total; a tap on one of
+/// them opens its own statistics. Supporters can switch the cards below the streak to their wirds:
+/// the days each was completed. It only reads; the numbers come from `StatsPageData`.
 struct StatsTab: View {
     var body: some View {
         NavigationStack {
@@ -11,50 +13,36 @@ struct StatsTab: View {
     }
 }
 
-/// What the screen shows, read in one go.
-private struct StatsData {
-    var total = 0
-    var days: [StatsPeriods.Bar] = []
-    var weeks: [StatsPeriods.Bar] = []
-    var months = StatsPeriods.Months(bars: [], yearStart: "", year: 0)
-    var daySums: [Int] = []
-    var weekSums: [Int] = []
-    var monthSums: [Int] = []
-    var yearTotal = 0
-}
-
 struct StatsView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.scenePhase) private var scenePhase
-    @State private var data = StatsData()
+    @State private var data = StatsPageData()
+    @State private var subject: Subject = .azkar
+    @State private var chart = StatsChartPosition()
+    @State private var showsAll = false
+    @State private var detail: StatsDetail?
     @State private var confirmResetAll = false
-    @State private var failed = false
+    @State private var errorMessage: String?
+
+    enum Subject: Hashable {
+        case azkar, wirds
+    }
+
+    /// Rows listed before "Show all".
+    private static let top = 5
 
     var body: some View {
         let palette = environment.palette
-        let text = Color(argb: palette.text)
+        let isSupporter = environment.entitlements.isSupporter
         ScrollView {
             VStack(spacing: 14) {
-                totalCard(text: text)
-                StatsCard(palette: palette) {
-                    StatsChart(title: tr("stats.last_7_days"), bars: data.days, sums: data.daySums, color: text)
+                StatsStreakCard(days: data.activeDays, today: data.today, names: names, palette: palette)
+                if isSupporter { subjectPicker(palette) }
+                if isSupporter && subject == .wirds {
+                    wirdCards(palette)
+                } else {
+                    azkarCards(palette)
                 }
-                .accessibilityIdentifier("stats.days")
-                StatsCard(palette: palette) {
-                    StatsChart(title: tr("stats.last_7_weeks"), bars: data.weeks, sums: data.weekSums, color: text)
-                }
-                .accessibilityIdentifier("stats.weeks")
-                StatsCard(palette: palette) {
-                    monthsCard(text: text)
-                }
-                .accessibilityIdentifier("stats.months")
-                Text(tr("stats.more_coming"))
-                    .appFont(14, .regular)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Color(argb: ColorMath.isLight(palette.background) ? 0xFF1E_1E1E : 0xFFFF_FFFF))
-                    .opacity(0.8)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 4)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 12)
@@ -63,110 +51,176 @@ struct StatsView: View {
         .navigationTitle(tr("tab.stats"))
         .navigationBarTitleDisplayMode(.inline)
         .themedNavigationBar(palette.tools)
+        .sheet(item: $detail) { detail in
+            StatsDetailSheet(detail: detail, today: data.today)
+                .appLanguageAndFont(environment)
+        }
         .alert(tr("more.reset_all.title"), isPresented: $confirmResetAll) {
             Button(tr("common.reset"), role: .destructive, action: resetAll)
             Button(tr("common.cancel"), role: .cancel) {}
         } message: {
             Text(tr("more.reset_all.message"))
         }
-        .alert(tr("error.title"), isPresented: $failed) {
+        .alert(tr("error.title"), isPresented: isPresented($errorMessage)) {
             Button(tr("common.ok"), role: .cancel) {}
         } message: {
-            Text(tr("error.save"))
+            Text(errorMessage ?? "")
         }
         .onAppear(perform: reload)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { reload() }
         }
-        .onChange(of: environment.settings.statsHijri) { reload() }
-    }
-
-    // MARK: Cards
-
-    private func totalCard(text: Color) -> some View {
-        StatsCard(palette: environment.palette) {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tr("stats.total"))
-                        .appFont(14, .regular)
-                        .opacity(0.75)
-                    Text(NumberText.grouped(data.total))
-                        .appFont(32, .bold)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .accessibilityIdentifier("stats.total")
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Button {
-                    confirmResetAll = true
-                } label: {
-                    Text(tr("more.reset_all"))
-                        .appFont(13, .medium)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 7)
-                        .background(Capsule().fill(Color(argb: 0xFFD3_2F2F)))
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("stats.resetAll")
-            }
-            .foregroundStyle(text)
+        .onChange(of: subject) {
+            showsAll = false
+            chart.page = 0
         }
     }
 
-    private func monthsCard(text: Color) -> some View {
-        VStack(spacing: 0) {
-            StatsChart(title: tr("stats.last_7_months"), bars: data.months.bars, sums: data.monthSums, color: text) {
-                Picker(tr("stats.last_7_months"), selection: Bindable(environment.settings).statsHijri) {
-                    Text(tr("stats.hijri")).tag(true)
-                    Text(tr("stats.gregorian")).tag(false)
-                }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                // Apple's control in its dark style on a dark card: both choices stay readable.
-                .environment(\.colorScheme, ColorMath.isLight(environment.palette.card) ? .light : .dark)
-                .accessibilityIdentifier("stats.calendar")
-            }
-            HStack {
-                Text(tr("stats.this_year", String(data.months.year)))
-                    .appFont(14, .regular)
+    private var names: StatsNames {
+        StatsNames(language: environment.settings.language, hijriOffset: environment.settings.hijriOffset)
+    }
+
+    private func subjectPicker(_ palette: ThemePalette) -> some View {
+        Picker(tr("tab.stats"), selection: $subject) {
+            Text(tr("tab.azkar")).tag(Subject.azkar)
+            Text(tr("stats.subject.wirds")).tag(Subject.wirds)
+        }
+        .pickerStyle(.segmented)
+        // Apple's control in its dark style on a dark page: both choices stay readable.
+        .environment(\.colorScheme, ColorMath.isLight(palette.background) ? .light : .dark)
+        .accessibilityIdentifier("stats.subject")
+    }
+
+    // MARK: Azkar
+
+    @ViewBuilder
+    private func azkarCards(_ palette: ThemePalette) -> some View {
+        StatsTotalCard(total: data.total, palette: palette) { confirmResetAll = true }
+        StatsChartCard(daily: data.daily, heading: nil, today: data.today, position: $chart, palette: palette)
+        if DhikrStats.bestDay(data.daily) != nil {   // hidden until something is counted
+            StatsNumbersCard(numbers: azkarNumbers, palette: palette)
+        }
+        if !data.azkar.isEmpty {
+            listCard(title: tr("stats.top"), hint: tr("stats.top.hint"), palette: palette,
+                     rows: data.azkar.map { dhikr in
+                         StatsRow(id: dhikr.id, name: dhikr.name, count: dhikr.total) { open(dhikr) }
+                     })
+        }
+    }
+
+    private var azkarNumbers: [StatsNumber] {
+        let names = self.names
+        let best = DhikrStats.bestWeekday(data.daily)
+        return [
+            .bestDay(data.daily, names),
+            StatsNumber(label: tr("stats.average"), value: NumberText.grouped(DhikrStats.average(data.daily)),
+                        detail: tr("stats.average.detail"), id: "stats.average"),
+            .since(tr("stats.active_days"), days: data.activeDays, names, id: "stats.activeDays"),
+            StatsNumber(label: tr("stats.best_weekday"), value: names.fullWeekday(best.weekday),
+                        detail: NumberText.grouped(best.count), id: "stats.bestWeekday"),
+        ]
+    }
+
+    private func open(_ dhikr: Dhikr) {
+        guard let daily = try? environment.store.dailyCounts(of: dhikr.id, upTo: data.today) else {
+            errorMessage = tr("error.load")
+            return
+        }
+        let today = daily.last { $0.day == data.today }?.count ?? 0
+        detail = StatsDetail(name: dhikr.name, heading: nil, daily: daily, numbers: [
+            StatsNumber(label: tr("stats.total"), value: NumberText.grouped(dhikr.total), id: "stats.detail.total"),
+            StatsNumber(label: tr("stats.today"), value: NumberText.grouped(today), id: "stats.detail.today"),
+            .bestDay(daily, names),
+            .since(tr("stats.active_days"), days: Set(daily.map(\.day)), names, id: "stats.detail.days"),
+        ])
+    }
+
+    // MARK: Wirds
+
+    @ViewBuilder
+    private func wirdCards(_ palette: ThemePalette) -> some View {
+        StatsChartCard(daily: data.wirdDaily, heading: tr("stats.wirds.completed"), today: data.today, position: $chart,
+                       palette: palette)
+        if !data.wirds.isEmpty {
+            StatsNumbersCard(numbers: [
+                StatsNumber(label: tr("stats.today"), value: "\(data.wirdsDoneToday)/\(data.wirds.count)",
+                            detail: tr("stats.wirds.today"), id: "stats.wirdsToday"),
+                StatsNumber(label: tr("stats.in_a_row"), value: NumberText.grouped(data.allWirdsStreak),
+                            detail: tr("stats.wirds.all"), id: "stats.wirdsInARow"),
+            ], palette: palette)
+            listCard(title: tr("stats.wirds"), hint: tr("stats.wirds.hint"), palette: palette,
+                     rows: data.wirds.map { wird in
+                         StatsRow(id: wird.id, name: wird.name, count: wird.completed.count) { open(wird) }
+                     })
+        }
+    }
+
+    private func open(_ wird: StatsPageData.Wird) {
+        let names = self.names
+        let days = wird.completed
+        let recent = days.filter { $0 >= data.today.adding(-29) }.count
+        let last = days.max()
+        let longest = DhikrStats.longestStreak(days)
+        detail = StatsDetail(
+            name: wird.name, heading: tr("stats.wird_days"),
+            daily: days.sorted().map { DayCount(day: $0, count: 1) },
+            numbers: [
+                .since(tr("stats.wird_days"), days: days, names, id: "stats.detail.days"),
+                StatsNumber(label: tr("stats.last_30_days"), value: NumberText.grouped(recent), id: "stats.detail.last30"),
+                StatsNumber(label: tr("stats.in_a_row"),
+                            value: NumberText.grouped(DhikrStats.currentStreak(days, today: data.today)),
+                            detail: longest == 0 ? "" : tr("stats.streak.longest", StatsText.daysInARow(longest)),
+                            id: "stats.detail.inARow"),
+                StatsNumber(label: tr("stats.last_completed"),
+                            value: last.map { $0 == data.today ? tr("stats.today") : names.date($0) } ?? "–",
+                            id: "stats.detail.last"),
+            ])
+    }
+
+    // MARK: The list
+
+    private func listCard(title: String, hint: String, palette: ThemePalette, rows: [StatsRow]) -> some View {
+        let text = Color(argb: palette.text)
+        let highest = rows.first?.count ?? 0
+        return StatsCard(palette: palette) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .appFont(17, .bold)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(hint)
+                    .appFont(13, .regular)
                     .opacity(0.75)
-                Spacer(minLength: 8)
-                Text(NumberText.grouped(data.yearTotal))
-                    .appFont(18, .bold)
-                    .lineLimit(1)
-                    .accessibilityIdentifier("stats.yearCount")
+                    .multilineTextAlignment(.leading)
+                    .padding(.top, 2)
+                    .padding(.bottom, 8)
+                ForEach(showsAll ? rows : Array(rows.prefix(Self.top))) { row in
+                    StatsRowView(row: row, highest: highest, color: text)
+                }
+                if rows.count > Self.top {
+                    Button {
+                        withAnimation { showsAll.toggle() }
+                    } label: {
+                        Text(showsAll ? tr("stats.show_less") : tr("stats.show_all", NumberText.grouped(rows.count)))
+                            .appFont(15, .medium)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("stats.showAll")
+                }
             }
             .foregroundStyle(text)
-            .padding(.top, 16)
         }
     }
 
     // MARK: Data
 
     private func reload() {
-        let settings = environment.settings
-        let now = Date()
-        let zone = TimeZone.current
-        let language = settings.language
-        var next = StatsData()
-        next.total = (try? environment.store.grandTotal()) ?? 0
-        next.days = StatsPeriods.days(today: now, timeZone: zone, language: language, todayLabel: tr("stats.today"))
-        next.weeks = StatsPeriods.weeks(today: now, timeZone: zone, weekLabel: { tr("stats.week_n", String($0)) },
-                                        thisWeekLabel: tr("stats.this_week"))
-        next.months = settings.statsHijri
-            ? StatsPeriods.hijriMonths(today: now, timeZone: zone, offsetDays: settings.hijriOffset, language: language)
-            : StatsPeriods.gregorianMonths(today: now, timeZone: zone, language: language)
-
-        // One read, from the earliest day any card needs.
-        let from = [next.weeks.first?.start, next.months.bars.first?.start, next.months.yearStart]
-            .compactMap { $0 }.min() ?? DayKey.today()
-        let daily = (try? environment.store.dailySums(from: from, to: DayKey.of(now))) ?? [:]
-        next.daySums = StatsPeriods.sums(daily, starts: next.days.map(\.start))
-        next.weekSums = StatsPeriods.sums(daily, starts: next.weeks.map(\.start))
-        next.monthSums = StatsPeriods.sums(daily, starts: next.months.bars.map(\.start))
-        next.yearTotal = StatsPeriods.total(daily, from: next.months.yearStart)
-        data = next
+        do {
+            data = try StatsPageData.load(environment.store, environment.wirdStore, today: .today())
+        } catch {
+            errorMessage = tr("error.load")
+        }
     }
 
     /// Every lifetime total and today's counts go to 0; earlier days stay on the charts (Android).
@@ -174,89 +228,45 @@ struct StatsView: View {
         do {
             try environment.store.resetAll(day: DayKey.today())
         } catch {
-            failed = true
+            errorMessage = tr("error.save")
         }
         reload()
     }
 }
 
-/// A card in the azkar cards' style (theme's card color, rounded, soft shadow).
-private struct StatsCard<Content: View>: View {
-    let palette: ThemePalette
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        content
-            .padding(16)
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(Color(argb: palette.card))
-                    .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
-            )
-            .accessibilityElement(children: .contain)
-    }
+/// A line of the list: a dhikr with its total, or a wird with the days it was completed.
+struct StatsRow: Identifiable {
+    let id: Int64
+    let name: String
+    let count: Int
+    let open: () -> Void
 }
 
-/// One chart: a title (and an optional control beside it), then 7 bars scaled to the biggest
-/// count, each with its count above and its name below. The latest bar stands out. In Arabic the
-/// row runs right to left, so the latest is on the left, as on Android.
-private struct StatsChart<Accessory: View>: View {
-    let title: String
-    let bars: [StatsPeriods.Bar]
-    let sums: [Int]
+private struct StatsRowView: View {
+    let row: StatsRow
+    let highest: Int
     let color: Color
-    @ViewBuilder var accessory: Accessory
-
-    private static var maxBarHeight: CGFloat { 110 }
 
     var body: some View {
-        let highest = max(1, sums.max() ?? 0)
-        VStack(spacing: 12) {
-            HStack(spacing: 8) {
-                Text(title)
-                    .appFont(14, .regular)
-                    .opacity(0.75)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                accessory
-            }
-            HStack(alignment: .bottom, spacing: 0) {
-                ForEach(Array(bars.enumerated()), id: \.offset) { index, bar in
-                    let count = index < sums.count ? sums[index] : 0
-                    let latest = index == bars.count - 1
-                    VStack(spacing: 4) {
-                        Text(NumberText.grouped(count))
-                            .appFont(11, .regular)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(color)
-                            .frame(width: 18, height: max(2, Self.maxBarHeight * CGFloat(count) / CGFloat(highest)))
-                            .opacity(latest ? 1 : 0.55)
-                        // Every name gets room for two lines ("جمادى الآخرة" wraps instead of
-                        // running into its neighbor), so all the bars stay on the same line.
-                        ZStack(alignment: .top) {
-                            Text(verbatim: "0\n0").hidden()
-                            Text(bar.label)
-                                .multilineTextAlignment(.center)
-                                .lineLimit(2)
-                                .minimumScaleFactor(0.7)
-                                .opacity(latest ? 1 : 0.75)
-                        }
-                        .appFont(11, .regular)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("stats.bar")
+        Button(action: row.open) {
+            VStack(spacing: 5) {
+                HStack(spacing: 12) {
+                    Text(row.name)
+                        .appFont(15, .medium)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(NumberText.grouped(row.count))
+                        .appFont(15, .bold)
+                        .lineLimit(1)
                 }
+                StatsBar(value: row.count, of: highest, color: color)
             }
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
         }
-        .foregroundStyle(color)
-    }
-}
-
-extension StatsChart where Accessory == EmptyView {
-    init(title: String, bars: [StatsPeriods.Bar], sums: [Int], color: Color) {
-        self.init(title: title, bars: bars, sums: sums, color: color) { EmptyView() }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("stats.row")
     }
 }

@@ -79,4 +79,14 @@ struct DhikrFormTests {
         #expect(DhikrForm.digitsOnly("1234567", maxDigits: 5) == "12345")
         #expect(DhikrForm.digitsOnly("-5", maxDigits: 5) == "5")
     }
+
+    @Test func countedOutsideTheAppMustBeAboveZero() {
+        #expect(DhikrForm.outsideCount("100") == 100)
+        #expect(DhikrForm.outsideCount(" 7 ") == 7)
+        #expect(DhikrForm.outsideCount("999999") == 999_999)
+        #expect(DhikrForm.outsideCount("") == nil)
+        #expect(DhikrForm.outsideCount("0") == nil)
+        #expect(DhikrForm.outsideCount("-5") == nil)
+        #expect(DhikrForm.outsideCount("1000000") == nil)
+    }
 }

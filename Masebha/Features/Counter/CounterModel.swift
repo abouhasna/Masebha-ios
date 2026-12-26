@@ -35,7 +35,7 @@ final class CounterModel {
         self.timerDelayMs = TimerDelay.sanitized(dhikr.timerDelayMs)
         let today = (try? environment.store.todayCount(id: dhikr.id, day: DayKey.today())) ?? 0
         self.state = .opening(total: dhikr.total, loopSize: dhikr.loopSize, today: today,
-                              resumeLoop: environment.settings.resumeLoop)
+                              resumeLoop: environment.settings.resumeLoop, goalMode: environment.settings.goalMode)
         refreshNeighbors()
     }
 
@@ -146,7 +146,8 @@ final class CounterModel {
         dhikr = target
         timerDelayMs = TimerDelay.sanitized(target.timerDelayMs)
         let today = (try? store.todayCount(id: target.id, day: DayKey.today())) ?? 0
-        state = .opening(total: target.total, loopSize: target.loopSize, today: today, resumeLoop: settings.resumeLoop)
+        state = .opening(total: target.total, loopSize: target.loopSize, today: today,
+                         resumeLoop: settings.resumeLoop, goalMode: settings.goalMode)
         refreshNeighbors()
         markOpened()
     }
@@ -165,9 +166,15 @@ final class CounterModel {
     }
 
     /// Back in the app: shows the total and today's count as stored, with what was counted
-    /// meanwhile from a widget. The ring keeps this visit's loop.
+    /// meanwhile from a widget. The ring keeps this visit's loop; in goal mode it is today's loop,
+    /// so when today's count is no longer the one shown (a widget, a new day) it starts from it again.
     func refreshCounts() {
         guard let stored = try? store.counts(of: dhikr.id, day: DayKey.today()) else { return }
+        if settings.goalMode && stored.today != state.today {
+            state = .opening(total: stored.total, loopSize: dhikr.loopSize, today: stored.today,
+                             resumeLoop: false, goalMode: true)
+            return
+        }
         state.sync(with: stored)
     }
 

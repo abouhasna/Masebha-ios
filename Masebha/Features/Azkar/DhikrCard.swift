@@ -5,8 +5,11 @@ struct DhikrCard: View {
     let dhikr: Dhikr
     let palette: ThemePalette
     let now: Date
+    /// Goal mode: today's count, for the status shown instead of the date. nil = goal mode is off.
+    var goalToday: Int?
     var isReordering = false
     let onEdit: () -> Void
+    let onOutsideCount: () -> Void
     let onReset: () -> Void
     let onReorder: () -> Void
     let onDelete: () -> Void
@@ -25,13 +28,19 @@ struct DhikrCard: View {
                     .accessibilityIdentifier("card.total")
             }
             // Both pinned to the card's edge: the ⋮ stays in the same place whatever the label says.
-            VStack(alignment: .trailing, spacing: 0) {
-                Text(lastOpenedText)
-                    .appFont(12, .light)
-                    .opacity(0.75)
-                    .lineLimit(1)
-                    .padding(.trailing, 8)
-                    .accessibilityIdentifier("card.lastOpened")
+            VStack(alignment: .trailing, spacing: goalToday == nil ? 0 : 4) {
+                if let goalToday {
+                    StatusChip(state: .ofGoal(today: goalToday, loopSize: dhikr.loopSize), textColor: palette.text,
+                               id: "card.goalStatus")
+                        .padding(.trailing, 8)
+                } else {
+                    Text(lastOpenedText)
+                        .appFont(12, .light)
+                        .opacity(0.75)
+                        .lineLimit(1)
+                        .padding(.trailing, 8)
+                        .accessibilityIdentifier("card.lastOpened")
+                }
                 if isReordering {
                     // Our own ≡ (iOS's built-in handles are always gray and could vanish on some
                     // colors). Card text color: as visible as the dhikr name on every theme.
@@ -39,6 +48,7 @@ struct DhikrCard: View {
                 } else {
                     Menu {
                         Button(tr("common.edit"), systemImage: "pencil", action: onEdit)
+                        Button(tr("card.outside_count"), systemImage: "plus.circle", action: onOutsideCount)
                         Button(tr("common.reset"), systemImage: "arrow.counterclockwise", action: onReset)
                         Button(tr("card.reorder"), systemImage: "arrow.up.arrow.down", action: onReorder)
                         Button(tr("common.delete"), systemImage: "trash", role: .destructive, action: onDelete)

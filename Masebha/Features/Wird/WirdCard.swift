@@ -1,8 +1,6 @@
 import SwiftUI
 
 /// One wird on the list (≈ WirdAdapter): name, number of azkar (or progress), today's status.
-/// The status chip uses the card's text color with a different icon per state, so it is
-/// readable on every theme.
 struct WirdCard: View {
     let wird: WirdSummary
     let palette: ThemePalette
@@ -28,7 +26,7 @@ struct WirdCard: View {
                     .accessibilityIdentifier("wird.card.count")
             }
             VStack(alignment: .trailing, spacing: 4) {
-                statusChip
+                StatusChip(state: wird.state, textColor: palette.text, id: "wird.card.status")
                     .padding(.trailing, 8)
                 if isReordering {
                     ReorderHandle()
@@ -78,31 +76,5 @@ struct WirdCard: View {
     private var countText: String {
         let count = wird.state == .started ? "\(wird.finishedCount)/\(wird.itemCount)" : "\(wird.itemCount)"
         return tr("wird.card.count", count)
-    }
-
-    private var statusChip: some View {
-        let text = Color(argb: palette.text)
-        let (icon, label): (String, String) = switch wird.state {
-        case .notStarted: ("circle", tr("wird.status.not_started"))
-        case .started: ("circle.lefthalf.filled", tr("wird.status.started"))
-        case .done: ("checkmark.circle.fill", tr("wird.status.done"))
-        }
-        let done = wird.state == .done
-        return HStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.system(size: 12, weight: .semibold))
-                .accessibilityHidden(true)
-            Text(label)
-                .appFont(12, .medium)
-        }
-        // "Done" is white on green, clear at a glance on every theme (a light outline keeps it
-        // visible on green cards too); the other states use the card's text color.
-        .foregroundStyle(done ? Color.white : text)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(Capsule().fill(done ? Color(argb: 0xFF1E_8E3E) : text.opacity(wird.state == .started ? 0.14 : 0)))
-        .overlay(Capsule().stroke(done ? Color.white.opacity(0.55) : text.opacity(0.45), lineWidth: 1))
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("wird.card.status")
     }
 }

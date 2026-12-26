@@ -2,8 +2,8 @@ import SwiftUI
 import WidgetKit
 import AppIntents
 
-/// A dhikr counter on the Home Screen and the Lock Screen: a tap on the ring counts +1 (saved by
-/// the app, see WidgetIntents), the medium size can undo; a tap elsewhere opens the dhikr.
+/// A dhikr counter on the Home Screen and the Lock Screen: a tap on the ring counts +1 (see
+/// WidgetIntents), the medium size can undo; a tap elsewhere opens the dhikr.
 /// The views are in MasebhaShared/WidgetViews.swift.
 struct DhikrWidget: Widget {
     var body: some WidgetConfiguration {
@@ -57,6 +57,7 @@ nonisolated struct DhikrProvider: AppIntentTimelineProvider {
         let look = WidgetLook(saved)
         guard let saved else { return DhikrEntry(date: date, look: look, content: .empty) }
         guard saved.isSupporter else { return DhikrEntry(date: date, look: look, content: .locked) }
+        guard saved.needsApp != true else { return DhikrEntry(date: date, look: look, content: .openApp) }
         let day = DayKey.of(date)
         // The chosen dhikr; the first of the list if none was chosen or it was deleted.
         let chosen = configuration.dhikr.flatMap { saved.dhikr(Int64($0.id), on: day) }

@@ -8,6 +8,7 @@ import Observation
 final class AppEnvironment {
     let settings: AppSettings
     let entitlements: Entitlements
+    let database: AppDatabase
     let store: DhikrStore
     let wirdStore: WirdStore
     let backupStore: BackupStore
@@ -31,6 +32,7 @@ final class AppEnvironment {
          reminders: ReminderScheduler = ReminderScheduler()) {
         self.settings = settings
         self.entitlements = entitlements
+        self.database = database
         self.store = DhikrStore(database: database)
         self.wirdStore = WirdStore(database: database)
         self.backupStore = BackupStore(database: database)
@@ -127,7 +129,7 @@ final class AppEnvironment {
     /// Writes a backup file into a temporary folder (older ones are removed) and returns it.
     func exportBackup(now: Date = Date()) throws -> URL {
         let data = try backupStore.read()
-        let file = BackupFile(dhikr: data.dhikr, colors: settings.backupColors(),
+        let file = BackupFile(dhikr: data.dhikr, daily: data.daily, colors: settings.backupColors(),
                               settings: settings.backupSettings(), wird: data.wird)
         let json = try BackupCodec.encode(file, exportedAt: now, versionCode: Int(AppInfo.build) ?? 0)
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("backups", isDirectory: true)
@@ -152,7 +154,7 @@ final class AppEnvironment {
     /// The database part is one transaction: if it fails, nothing changes at all.
     /// Wird data is always restored (it stays locked until the user is a supporter).
     func importBackup(_ file: BackupFile) throws {
-        try backupStore.replace(dhikr: file.dhikr, wird: file.wird)
+        try backupStore.replace(dhikr: file.dhikr, daily: file.daily, wird: file.wird)
         settings.applyBackup(settings: file.settings, colors: file.colors)
         settings.didSeed = true
         settings.languageChosen = true
@@ -172,7 +174,7 @@ final class AppEnvironment {
     // MARK: Launch popups, promos and rating
 
     /// Counts this launch once (Android launch_count), when the screens first show. Not at startup:
-    /// a widget button can start the app in the background, and that is not a launch.
+    /// iOS may start the app in the background, and that is not a launch.
     func countLaunchOnce() {
         guard !launchCounted else { return }
         launchCounted = true

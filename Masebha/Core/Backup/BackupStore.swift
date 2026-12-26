@@ -10,18 +10,22 @@ nonisolated final class BackupStore: Sendable {
         self.database = database
     }
 
-    /// What a backup holds: every dhikr, and the wird tables if the user ever had a wird.
+    /// What a backup holds: every dhikr, every day's counts (the statistics, deleted adhkar
+    /// included), and the wird tables if the user ever had a wird.
     ///
     /// Without any wird row the section is left out, so importing the file on Android never
     /// replaces that phone's wirds with an empty list.
-    func read() throws -> (dhikr: [Dhikr], wird: WirdBackup?) {
+    func read() throws -> (dhikr: [Dhikr], daily: [DailyRow], wird: WirdBackup?) {
         try writer.read { db in
             let dhikr = try Dhikr.fetchAll(db, sql: "SELECT * FROM dhikr ORDER BY position, id")
+            let daily = try Row.fetchAll(db, sql: "SELECT dhikrId, day, count FROM dailyCount ORDER BY dhikrId, day").map { row in
+                DailyRow(dhikrID: row["dhikrId"], day: row["day"], count: row["count"])
+            }
             let wirds = try Row.fetchAll(db, sql: "SELECT * FROM wird ORDER BY id").map { row in
                 WirdBackup.Wird(id: row["id"], name: row["name"], position: row["position"], createdAt: row["createdAt"],
                                 lastOpenedAt: row["lastOpenedAt"], deleted: row["deleted"])
             }
-            guard !wirds.isEmpty else { return (dhikr, nil) }
+            guard !wirds.isEmpty else { return (dhikr, daily, nil) }
             let items = try Row.fetchAll(db, sql: "SELECT * FROM wirdItem ORDER BY id").map { row in
                 WirdBackup.Item(id: row["id"], wirdID: row["wirdId"], position: row["position"], body: row["body"],
                                 target: row["target"], timerDelayMs: row["timerDelayMs"], totalTaps: row["totalTaps"],
@@ -31,7 +35,17 @@ nonisolated final class BackupStore: Sendable {
                 WirdBackup.Day(wirdID: row["wirdId"], day: row["day"], state: row["state"], taps: row["taps"],
                                completedAt: row["completedAt"], lastActivityAt: row["lastActivityAt"])
             }
-            return (dhikr, WirdBackup(wirds: wirds, items: items, days: days, reminders: try Self.reminders(db)))
+            return (dhikr, daily, WirdBackup(wirds: wirds, items: items, days: days, reminders: try Self.reminders(db)))
+        }
+    }
+
+    /// The next dhikr added gets an id above `id`: never the id of a dhikr that was deleted before
+    /// the backup, whose counts are in the statistics (they would become the new dhikr's).
+    private static func reserveIDs(upTo id: Int64, db: Database) throws {
+        guard id > 0 else { return }
+        try db.execute(sql: "UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = 'dhikr'", arguments: [id])
+        if db.changesCount == 0 {
+            try db.execute(sql: "INSERT INTO sqlite_sequence (name, seq) VALUES ('dhikr', ?)", arguments: [id])
         }
     }
 
@@ -46,11 +60,12 @@ nonisolated final class BackupStore: Sendable {
         return map
     }
 
-    /// Replaces the adhkar (their daily counts go too, like Android), and all wird data when the
-    /// backup has a wird section. One transaction: on any error nothing at all changes.
-    func replace(dhikr: [Dhikr], wird: WirdBackup?) throws {
+    /// Replaces the adhkar and every day's counts with the backup's (a file without them empties
+    /// the statistics, like Android), and all wird data when the backup has a wird section.
+    /// One transaction: on any error nothing at all changes.
+    func replace(dhikr: [Dhikr], daily: [DailyRow], wird: WirdBackup?) throws {
         try writer.write { db in
-            try db.execute(sql: "DELETE FROM dailyCount")   // like Android's import (statistics restart)
+            try db.execute(sql: "DELETE FROM dailyCount")
             try db.execute(sql: "DELETE FROM dhikr")
             for item in dhikr {
                 try db.execute(sql: """
@@ -59,6 +74,11 @@ nonisolated final class BackupStore: Sendable {
                     """, arguments: [item.id, item.name, item.total, item.loopSize, item.position,
                                      item.lastOpenedAt.map(WirdStore.ms), item.timerDelayMs])
             }
+            for row in daily {
+                try db.execute(sql: "INSERT INTO dailyCount (dhikrId, day, count) VALUES (?, ?, ?)",
+                               arguments: [row.dhikrID, row.day, row.count])
+            }
+            try Self.reserveIDs(upTo: daily.map(\.dhikrID).max() ?? 0, db: db)
             guard let wird else { return }
             // A file without reminders (made before they existed) keeps the current ones, on the
             // same wird ids (Android's rule).
