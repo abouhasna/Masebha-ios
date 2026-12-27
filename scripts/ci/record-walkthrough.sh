@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Films the walkthrough UI test (MasebhaUITests/WalkthroughVideoTests) for the owner to watch,
-# into build/walkthrough.mp4. Runs after run-tests.sh, so the build is already up to date.
+# into build/walkthrough.mp4. Builds the app first if nothing is built yet.
 #
 # It uses Xcode's own screen recording of UI tests, which normally keeps the video only when a
 # test fails; this run asks to keep it always. (simctl's recorder dropped minutes of frames on
@@ -11,7 +11,7 @@ udid="$1"
 mkdir -p build
 rm -rf build/walkthrough.* build/Walkthrough.xcresult build/walkthrough-raw
 
-# Nothing left to compile after run-tests.sh; this writes the .xctestrun file (the test run's settings).
+# This also writes the .xctestrun file (the test run's settings).
 xcodebuild build-for-testing -project Masebha.xcodeproj -scheme Masebha -destination "id=${udid}" -quiet \
   CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=""
 

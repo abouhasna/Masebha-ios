@@ -1,7 +1,7 @@
 # Builds the app on a cloud Mac, runs the unit tests in the iOS Simulator, and produces an
 # unsigned .ipa for sideloading (about 15 minutes).
-# The UI tests, their screenshots and the filmed walkthrough (about 35 minutes more) run only on
-# demand: GitHub → Actions → iOS CI → "Run workflow" → tick "UI tests" (or: gh workflow run ios.yml -f ui_tests=true).
+# The UI tests, their screenshots and the filmed walkthrough run only on demand, in parts, each on
+# its own Mac at the same time (about 25 minutes in all): GitHub → Actions → iOS CI → "Run workflow" → tick "UI tests" (or: gh workflow run ios.yml -f ui_tests=true).
 # The screenshot tour on the iPhone Duo simulator (App Store Duo screenshots) also runs only on
 # demand: tick "iPhone Duo screenshots" (or: gh workflow run ios.yml -f duo_screenshots=true).
 name: iOS CI
@@ -62,8 +62,8 @@ jobs:
         id: sim
         run: echo "udid=$(bash scripts/ci/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
 
-      - name: Run tests (unit; UI too when asked)
-        run: bash scripts/ci/run-tests.sh "${{ steps.sim.outputs.udid }}" "${{ inputs.widget_test && 'widget' || inputs.ui_tests && 'all' || 'unit' }}"
+      - name: Run tests (unit, or the widget speed test)
+        run: bash scripts/ci/run-tests.sh "${{ steps.sim.outputs.udid }}" "${{ inputs.widget_test && 'widget' || 'unit' }}"
 
       - name: Export test summary and screenshots
         if: always()
@@ -90,21 +90,6 @@ jobs:
           name: Masebha-dev-ipa
           path: build/Masebha-dev.ipa
           if-no-files-found: error
-          retention-days: 14
-
-      # A human-paced walk through the app, filmed, for the owner to watch (after the IPA,
-      # so a problem in the film never blocks the build).
-      - name: Film the walkthrough
-        if: inputs.ui_tests
-        run: bash scripts/ci/record-walkthrough.sh "${{ steps.sim.outputs.udid }}"
-
-      - name: Upload walkthrough video
-        if: always() && inputs.ui_tests
-        uses: actions/upload-artifact@v7
-        with:
-          name: walkthrough-video
-          path: build/walkthrough.*
-          if-no-files-found: warn
           retention-days: 14
 
       # iPhone Duo (on demand, last so it never blocks the steps above): the screenshot tour on the
@@ -160,5 +145,67 @@ jobs:
           path: |
             build/store-results/*/summary.json
             build/store-results/*/screenshots
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The UI tests (on demand), in parts that do not depend on each other. "others" is every UI test
+  # class that no other part names, so a new test class always runs.
+  ui-tests:
+    name: UI tests (${{ matrix.part }})
+    if: inputs.ui_tests
+    runs-on: xcode-27
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tour, counter-settings, others, film]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Select Xcode 27
+        run: bash scripts/ci/select-xcode.sh
+
+      - name: Install XcodeGen
+        run: bash scripts/ci/install-xcodegen.sh
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Pick a simulator
+        id: sim
+        run: echo "udid=$(bash scripts/ci/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Run this part's tests
+        if: matrix.part != 'film'
+        run: bash scripts/ci/run-tests.sh "${{ steps.sim.outputs.udid }}" "${{ matrix.part }}"
+
+      - name: Export test summary and screenshots
+        if: always() && matrix.part != 'film'
+        run: bash scripts/ci/export-test-results.sh
+
+      - name: Upload test results
+        if: always() && matrix.part != 'film'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-results-${{ matrix.part }}
+          path: |
+            build/test-results/summary.json
+            build/test-results/tests.json
+            build/test-results/screenshots
+          if-no-files-found: warn
+          retention-days: 14
+
+      # A human-paced walk through the app, filmed, for the owner to watch.
+      - name: Film the walkthrough
+        if: matrix.part == 'film'
+        run: bash scripts/ci/record-walkthrough.sh "${{ steps.sim.outputs.udid }}"
+
+      - name: Upload walkthrough video
+        if: always() && matrix.part == 'film'
+        uses: actions/upload-artifact@v7
+        with:
+          name: walkthrough-video
+          path: build/walkthrough.*
           if-no-files-found: warn
           retention-days: 14
