@@ -176,6 +176,9 @@ jobs:
         id: sim
         run: echo "udid=$(bash scripts/ci/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
 
+      - name: Start the simulator and wait until the Mac is calm
+        run: bash scripts/ci/settle-simulator.sh "${{ steps.sim.outputs.udid }}"
+
       - name: Run this part's tests
         if: matrix.part != 'film'
         run: bash scripts/ci/run-tests.sh "${{ steps.sim.outputs.udid }}" "${{ matrix.part }}"
