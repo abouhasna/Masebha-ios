@@ -20,6 +20,8 @@ case "${mode}" in
                   -skip-testing:MasebhaUITests/SettingsUITests -skip-testing:MasebhaUITests/VisualTourTests
                   -skip-testing:MasebhaUITests/WalkthroughVideoTests) ;;
   widget) filter=(-only-testing:MasebhaUITests/WidgetHomeScreenTests); export TEST_RUNNER_WIDGET_TEST=1 ;;
+  reminders) filter=(-only-testing:MasebhaUITests/SettingsUITests/testDailyReminderIsReallyScheduled
+                     -only-testing:MasebhaUITests/WirdUITests/testAWirdReminderIsSetShownInTheMenuAndTurnedOff) ;;
   tour) filter=(-only-testing:MasebhaUITests/VisualTourTests) ;;
   duofold) filter=(-only-testing:MasebhaUITests/DuoFoldTests) ;;
   # Only takes pictures (it checks nothing about the app), so a try that stalls on the cold

@@ -228,6 +228,8 @@ final class GoalAndStatsTests: XCTestCase {
     @MainActor
     func testSupportersSeeTheirWirds() throws {
         let app = launchApp(LaunchOptions(supporter: true))
+        app.tab("Wird")   // the ready-made wirds are added when the Wird tab is first opened
+        XCTAssertTrue(app.wirdCard("أذكار الصباح").waitForExistence(timeout: 10))
         openStatistics(app)
         app.buttons["Wirds"].firstMatch.tap()
         XCTAssertTrue(app.element("stats.wirdsToday").waitForExistence(timeout: 5))
