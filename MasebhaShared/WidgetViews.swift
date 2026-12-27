@@ -120,6 +120,7 @@ struct DhikrSmallView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("widget.count")
         }
         .widgetURL(WidgetLinks.dhikr(dhikr.id))
     }

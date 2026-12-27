@@ -12,7 +12,8 @@ nonisolated struct StatsNames {
     init(language: AppLanguage, hijriOffset: Int) {
         self.language = language
         self.hijriOffset = hijriOffset
-        weekdays = Self.formatter("EEE", language)
+        // Android's names: "الجمعة" in full (iOS would shorten it), "Fri" in English.
+        weekdays = Self.formatter(language == .arabic ? "EEEE" : "EEE", language)
         months = Self.formatter("MMM", language)
     }
 

@@ -181,7 +181,7 @@ These are small differences from Android, decided during the build. Each one is 
 - **Reordering.** Press and hold a card, then drag it, like Android. iOS lifts the card on every supported version (16+).
   - "⋮ → Reorder" opens a reorder mode: our own ≡ on every card (in the card's text color, so it shows on any theme, custom colors included), a hint, and "Done". Cards do not open while it is on.
   - iOS's built-in edit-mode handles are not used: they are always gray, cannot be colored, and vanish on mid-gray colors.
-- **The Hijri date header is centered** in the title area (iOS style). iOS 26 wraps side items in a glass capsule that clipped the text.
+- **The Hijri date header** was centered (iOS 26 wraps side items in a glass capsule that clipped the text). Since 2026-12-26 it is on the reading side as on Android, without a capsule (`AzkarToolbar`).
 - **iOS 26 look.** Toolbar buttons sit in the system's glass capsule. The theme colors still apply to the bars and screens.
 - **Apple's standard tab bar, with no colors forced on it** (owner's choice). iOS colors the bar and its icons by itself. On iOS 26 the glass picks dark or light icons from what is behind it. The selected tab uses iOS's default color.
   - Earlier builds forced the bar to "dark" from the toolbar color, which gave white icons on light glass.
@@ -222,7 +222,14 @@ These are small differences from Android, decided during the build. Each one is 
 
 ## Statistics tab and widgets (owner, 2026-12-08)
 
-- **Statistics tab** (free, as Android's 2026-12-01 Stats page): the total of all adhkar with "Reset all" (both moved from More), then the last 7 days (today last), 7 weeks (a week starts on Friday) and 7 months, Hijri (default, follows the Hijri offset) or Gregorian, with this year's count. Bars in the theme's text color, the latest one solid. `StatsPeriods` (pure, unit-tested) and `DhikrStore.dailySums`.
+- **Statistics tab** (free): the same page as Android's (rebuilt 2026-12-26 after Android's new version). From the top:
+  - the streak (days in a row with a count, dhikr or wird; the longest one; the last 7 days);
+  - the total of all adhkar with "Reset all" and the next round number;
+  - a chart of 7 days, weeks (from Friday) or months (Hijri or Gregorian, with this year's count); the arrows go back 7 at a time;
+  - best day, daily average, days of dhikr, best weekday;
+  - the adhkar by total (5, then "Show all"); a tap opens one dhikr's own numbers and chart.
+  - Supporters can switch everything below the streak to their wirds (completed days).
+  - Pure rules in `DhikrStats` / `StatsDay` (Android's own test cases), data in `StatsPageData`, queries `DhikrStore.dailyCounts`, `WirdStore.activeDays` / `completedDays`.
   - **Deleted adhkar stay in the statistics** (those taps were made; Android's stats table has no link to the adhkar either). Migration `v4` rebuilds `dailyCount` without the "delete with the dhikr" link and copies every row (tested from a v3 database). Ids are never reused, so old rows never mix with a new dhikr. An import replaces everything, statistics included (Android).
   - "Reset all": every total and today's counts to 0; earlier days stay on the charts (Android).
 - **Widgets, for supporters** (the owner wanted a second practical supporter feature, interactive and elegant):
@@ -232,8 +239,21 @@ These are small differences from Android, decided during the build. Each one is 
   - Non-supporters see a locked widget ("For supporters") that opens the Support page; the gallery shows a sample so they see what they unlock.
   - **Support page** (owner, 2026-12-08): "Interactive widgets" in the perks list (also on the locked Wird tab), and under it two pictures with a title and a short text: the wird screen in small (a real zikr of the morning wird, 11 / 23, 4 / 7) and a Home Screen in the theme's color with two dhikr widgets and the wird widget. Drawn live with the real views and sample data (`SupporterShowcase`), so they follow the user's theme, font and language with no image files to maintain; not tappable. Supporters also read how to add a widget: iOS has no way for an app to add a widget itself (Android's "pin widget" has no iOS equivalent), so there is no Settings switch for it.
   - Design: the theme's counter colors (background, text, ring), system font with rounded digits, numbers that roll when they change, the app's language and direction. `WidgetDesignTests` draws every size into the unit-test results (`widget-…` pictures) on each push.
-- **How it works** (reliability first): the widgets never touch the database. The app writes a small snapshot (`WidgetSnapshot`, JSON) into the App Group folder shared with the widgets (`group.tanfaa.tasbeeh`) when it goes to the background, when support changes, and after every widget tap. A widget button runs in the **app's** process (`LiveActivityIntent`, Apple's documented way; the app starts in the background if closed) and counts with the same store code as the screens, then rewrites the snapshot and asks iOS to redraw. The database stays in the app's own folder (no shared-file locking). Open counter and wird screens pick up widget counts when the app comes back. A launch started by a widget button does not count as an app launch (rating prompt, popups).
+- **How it works** (changed 2026-12-26: the owner found the widgets far too slow, seconds per tap): a widget button is a plain `AppIntent`, which iOS runs in the **widget extension**. It counts there, in the database, with the same store code as the screens (`WidgetActions`), and rewrites the small snapshot (`WidgetSnapshot`, JSON) the widgets draw. The app also writes the snapshot when it goes to the background and when support changes. Open counter and wird screens pick up widget counts when the app comes back.
+  - The first version used `LiveActivityIntent`, which iOS runs in the app: every tap waited for the whole app to start in the background. Never go back to that.
+  - The database therefore moved to the App Group folder (`DatabaseFiles`): once, by a checked copy; the old file is deleted only after the copy was opened, and anything that fails keeps the old file. Until the app was opened once after that update, the widgets say "Open the app once". Tested on real files in `DatabaseFilesTests`.
+  - The widgets never change the tables: after an update with a new migration they also wait for the app.
+  - `WidgetHomeScreenTests` (on demand: `gh workflow run ios.yml -f widget_test=true`) puts the real widget on the Simulator's Home Screen, taps it and measures each tap.
 - **Signing:** the App Store build is archived unsigned; `upload-testflight.sh` puts the App Group entitlement back (ad hoc signature) before Apple signs it, then checks the signed app and widgets really carry it before uploading. If Apple's portal needs it: Identifiers → App Groups → `group.tanfaa.tasbeeh`, enabled on `tanfaa.tasbeeh` and `tanfaa.tasbeeh.widgets`.
+
+## Goal mode, count made outside the app, top bar (owner, 2026-12-26, same as Android)
+
+- **Goal mode** (Settings → Appearance, off by default): the cards show today's status (Not started / In progress / Done) instead of the date; one loop today completes a dhikr. The counter then opens on **today's** loop (`today % loop`), whatever "Resume loop" says. Not in backups (Android).
+  - The tip about it above the adhkar is Android's: a tap opens Settings, ✕ or turning goal mode on hides it for good.
+- **⋮ → "Counted outside the app today?"**: a number above 0 (up to 999,999), added to the dhikr's total and to today's count.
+- **Top bar of the Azkar tab:** weekday and Hijri date on the reading side, "Support us" on the other (it replaces the centered date).
+- **Backups carry the daily counts** (`daily`, Android's format: every day of every dhikr, deleted ones included), so today's counts, the streak and the statistics come back. A file without them empties the statistics (Android).
+- **Support page:** the monthly subscription is a gold button until the user has it.
 
 ## First update (after launch)
 

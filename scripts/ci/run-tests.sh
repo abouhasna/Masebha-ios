@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Runs the tests on the given simulator: "unit" (the default), "all" (unit and UI tests), or
+# "widget" (WidgetHomeScreenTests: the real widget on the Home Screen, tapped and timed),
 # "tour" (only the screenshot tour, VisualTourTests), "duofold" (DuoFoldTests, iPhone Duo only) or "store"
 # (StoreScreenshotsTests, the App Store screenshots). Results go to the given result bundle
 # (default build/TestResults.xcresult).
@@ -14,6 +15,7 @@ mode="${2:-unit}"
 result="${3:-build/TestResults.xcresult}"
 case "${mode}" in
   all)  filter=(-skip-testing:MasebhaUITests/WalkthroughVideoTests) ;;
+  widget) filter=(-only-testing:MasebhaUITests/WidgetHomeScreenTests); export TEST_RUNNER_WIDGET_TEST=1 ;;
   tour) filter=(-only-testing:MasebhaUITests/VisualTourTests) ;;
   duofold) filter=(-only-testing:MasebhaUITests/DuoFoldTests) ;;
   # Only takes pictures (it checks nothing about the app), so a try that stalls on the cold

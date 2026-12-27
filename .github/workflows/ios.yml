@@ -16,6 +16,10 @@ on:
         description: "UI tests, screenshots and the filmed walkthrough too"
         type: boolean
         default: false
+      widget_test:
+        description: "Only the widget speed test (the real widget on the Home Screen)"
+        type: boolean
+        default: false
       duo_screenshots:
         description: "iPhone Duo screenshots (the screenshot tour on the Duo simulator)"
         type: boolean
@@ -59,7 +63,7 @@ jobs:
         run: echo "udid=$(bash scripts/ci/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
 
       - name: Run tests (unit; UI too when asked)
-        run: bash scripts/ci/run-tests.sh "${{ steps.sim.outputs.udid }}" "${{ inputs.ui_tests && 'all' || 'unit' }}"
+        run: bash scripts/ci/run-tests.sh "${{ steps.sim.outputs.udid }}" "${{ inputs.widget_test && 'widget' || inputs.ui_tests && 'all' || 'unit' }}"
 
       - name: Export test summary and screenshots
         if: always()

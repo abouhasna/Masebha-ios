@@ -29,6 +29,7 @@ Development happens on Windows, and nothing compiles locally. Every build runs o
   2. runs the unit tests in the Simulator;
   3. builds an unsigned `Masebha-dev.ipa` with bundle ID `tanfaa.tasbeeh.dev` (with `DEV_BUILD`: the Settings switch to try supporter features, since purchases cannot work in a sideloaded build).
 - **On demand** (`gh workflow run ios.yml -f ui_tests=true`, about 35 minutes more): the UI tests and their screenshots, and the filmed `WalkthroughVideoTests` (`walkthrough.mp4`). Use it after UI changes that the owner cannot easily check on the phone.
+- **Widget speed test, on demand** (`gh workflow run ios.yml -f widget_test=true`): `WidgetHomeScreenTests` puts the real widget on the Simulator's Home Screen, taps it and measures each tap. Run it after any change to the widgets' buttons.
 - **iPhone Duo screenshots, on demand** (`gh workflow run ios.yml -f duo_screenshots=true`): the screenshot tour (`VisualTourTests`) on the Duo simulator three times: folded (outer screen, 1398 × 2034), unfolded upright and unfolded sideways (inner screen). Artifact `duo-screenshots` (`folded/`, `unfolded/`, `unfolded-sideways/`).
   - Xcode has no official way to fold the simulator: `scripts/ci/duo-screenshots.sh` uses `scripts/ci/duo-hinge.m` (open source, MIT, private Apple SPI) from the CI Mac. CI only, never in the app.
 - **App Store screenshots, on demand** (`gh workflow run ios.yml -f store_screenshots=true`): `StoreScreenshotsTests` (7 screens, Arabic and English, status bar 9:41) on the 6.9" Pro Max and on the Duo folded and unfolded. Artifact `store-screenshots` (`iphone/`, `duo-folded/`, `duo-unfolded/`). App Store sizes: 6.3" 1206 × 2622 (required), 6.9" 1320 × 2868, Duo outer 1398 × 2034, Duo inner 2853 × 2007 (the inner capture is rotated and 1 px short: rotate and resize). Kept in `app-store-screenshots/` (gitignored). Listing texts: [`docs/store-listing.md`](docs/store-listing.md).
@@ -55,7 +56,8 @@ Pure logic                    counter math, wird day rules, backup codec; no UI,
 ```
 
 - The app entry point (`MasebhaApp`) creates the services once (`AppStartup.shared`) and passes them down. There is no DI framework.
-- **Widgets** (`MasebhaWidgets`, an app extension; supporters only): they only draw. The app writes `WidgetSnapshot` into the App Group (`group.<bundle id>`) via `WidgetBridge`; widget buttons are `LiveActivityIntent`s that iOS runs in the app's process (`WidgetActions`, same stores). `MasebhaShared/` is compiled into both targets (snapshot, intents, views). Bundle ids come from `BUNDLE_ID_BASE` (the dev build overrides it).
+- **Widgets** (`MasebhaWidgets`, an app extension; supporters only): they draw `WidgetSnapshot`, a small file in the App Group (`group.<bundle id>`) that the app writes (`WidgetBridge`). Widget buttons are plain `AppIntent`s that iOS runs in the widget extension, where `WidgetActions` counts in the shared database with the same stores. Never `LiveActivityIntent`: it starts the whole app for each tap (seconds; the owner refused it). `MasebhaShared/` is compiled into both targets (snapshot, intents, views). Bundle ids come from `BUNDLE_ID_BASE` (the dev build overrides it).
+- **The database file is in the App Group folder** (`DatabaseFiles`, moved there once from the app's own folder, tested on real files). The widgets open it only for a tap and never change its tables.
 - **Persist on every change, never "on exit".** iOS can kill a suspended app without any callback.
 
 ## Conventions
@@ -73,7 +75,7 @@ Pure logic                    counter math, wird day rules, backup codec; no UI,
   - Semantic keys (`feature.thing`), each with both `ar` and `en` values. Read them with `tr("key")`, which follows the in-app language.
   - Never hard-code UI text.
   - `scripts/ci/check_strings.py` (also run on CI) fails on a missing key or translation.
-- **UI tests.** They drive the real app through debug-only environment hooks (`UITestHooks` in `AppStartup.swift`): `UITEST_RESET`, `UITEST_LANGUAGE`, `UITEST_SUPPORTER`, `UITEST_SKIP_COACH`, `UITEST_DISABLE_ANIMATIONS`, `UITEST_DEMO_DATA`, `UITEST_SKIP_POPUPS` (set by default in the test helpers), `UITEST_ANNOUNCEMENT` (a sample announcement).
+- **UI tests.** They drive the real app through debug-only environment hooks (`UITestHooks` in `AppStartup.swift`): `UITEST_RESET`, `UITEST_LANGUAGE`, `UITEST_SUPPORTER`, `UITEST_SKIP_COACH`, `UITEST_DISABLE_ANIMATIONS`, `UITEST_DEMO_DATA`, `UITEST_SKIP_POPUPS` (set by default in the test helpers), `UITEST_ANNOUNCEMENT` (a sample announcement), `UITEST_GOAL_TIP` (the tip about goal mode, hidden in tests otherwise).
 - **Purchases are tested without an Apple account**: `StoreKit/Supporter.storekit` is the local test store, used by `SKTestSession` in the unit and UI tests and by the Simulator.
   - Give tested elements an `accessibilityIdentifier`.
   - Save screenshots as `XCTAttachment`s and look at them after each run.
