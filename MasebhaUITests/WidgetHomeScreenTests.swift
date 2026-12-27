@@ -7,7 +7,9 @@ import XCTest
 /// It drives iOS's own screens (the widget gallery), which change between iOS versions, so it runs
 /// only on demand: gh workflow run ios.yml -f widget_test=true.
 final class WidgetHomeScreenTests: XCTestCase {
-    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    /// iOS's Home Screen.
+    @MainActor
+    private var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
 
     override func setUpWithError() throws {
         continueAfterFailure = false
