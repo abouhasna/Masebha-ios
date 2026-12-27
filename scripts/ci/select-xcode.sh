@@ -4,9 +4,9 @@
 # Xcode 27.1 and later also build the app for iPhone Duo (it fills the Duo's inner screen).
 set -euo pipefail
 
-# The names are not enough: GitHub's image can have "Xcode_27.3.app" as a link to
-# "Xcode_27.3_Release_Candidate.app" (seen 2026-12-27; two reminder tests then failed). So the
-# real folder behind each name must be a stable one too.
+# The names are not enough: on 2026-12-27 GitHub's image offered 27.3 under a stable name, and the
+# build ran from Xcode_27.3_Release_Candidate.app. So the real folder behind each name must be a
+# stable one too.
 candidate=""
 while read -r app; do
   real="$(cd "${app}" && pwd -P)"
