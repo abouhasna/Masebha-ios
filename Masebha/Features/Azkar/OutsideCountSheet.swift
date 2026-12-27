@@ -57,6 +57,8 @@ struct OutsideCountSheet: View {
         }
         .tint(Color(argb: SettingsStyle.accent))
         .presentationDetents([.medium, .large])
+        // A half-height sheet is see-through on iOS 26: over a dark theme its gray text was hard to read.
+        .presentationBackground(Color(uiColor: .systemGroupedBackground))
     }
 
     private func add() {
