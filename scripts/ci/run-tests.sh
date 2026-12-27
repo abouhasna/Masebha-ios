@@ -15,9 +15,9 @@ udid="$1"
 mode="${2:-unit}"
 result="${3:-build/TestResults.xcresult}"
 case "${mode}" in
-  counter-settings) filter=(-only-testing:MasebhaUITests/CounterTests -only-testing:MasebhaUITests/SettingsTests) ;;
+  counter-settings) filter=(-only-testing:MasebhaUITests/CounterTests -only-testing:MasebhaUITests/SettingsUITests) ;;
   others) filter=(-only-testing:MasebhaUITests -skip-testing:MasebhaUITests/CounterTests
-                  -skip-testing:MasebhaUITests/SettingsTests -skip-testing:MasebhaUITests/VisualTourTests
+                  -skip-testing:MasebhaUITests/SettingsUITests -skip-testing:MasebhaUITests/VisualTourTests
                   -skip-testing:MasebhaUITests/WalkthroughVideoTests) ;;
   widget) filter=(-only-testing:MasebhaUITests/WidgetHomeScreenTests); export TEST_RUNNER_WIDGET_TEST=1 ;;
   tour) filter=(-only-testing:MasebhaUITests/VisualTourTests) ;;

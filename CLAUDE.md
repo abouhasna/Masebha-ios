@@ -41,7 +41,7 @@ Development happens on Windows, and nothing compiles locally. Every build runs o
   - `gh run download <id> -n Masebha-dev-ipa`
 - **TestFlight** ([`.github/workflows/testflight.yml`](.github/workflows/testflight.yml)): after "iOS CI" passes on a push to `main`, the App Store build (`tanfaa.tasbeeh`, no `DEV_BUILD`) is archived and uploaded. Build number = the workflow's run number. Signing is created by Xcode through the App Store Connect API key; the secrets are `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`. App Store Connect app id: 6840732263 (`tanfaa.tasbeeh`, created 2026-11-29; the old nafii.masebha record 6837946006 is abandoned).
 - **Installing on the owner's iPhone.** TestFlight (the owner's main way). The sideloaded `Masebha-dev.ipa` (Sideloadly, 7 days) stays available for the supporter test switch.
-- **CI minutes.** The repo is **public** again since 2026-11-29 (owner's request, for free CI minutes: GitHub's standard runners, `xcode-27` included, cost nothing for public repos). Still use `[skip ci]` for docs-only commits. Never commit secrets: anyone can read the repo and its history (checked clean on 2026-11-29).
+- **CI minutes.** The repo is **public** (owner's request, for free CI minutes: GitHub's standard runners, `xcode-27` included, cost nothing for public repos). It had been private again for a while in December 2026: the minutes ran out and GitHub refused to start builds, so it was made public again on 2026-12-27. Still use `[skip ci]` for docs-only commits. Never commit secrets: anyone can read the repo and its history (checked clean on 2026-12-27).
 - Write Swift carefully. Compiler errors only show up in CI logs, and each round costs about 10 minutes.
 
 ## Architecture
@@ -86,4 +86,4 @@ Pure logic                    counter math, wird day rules, backup codec; no UI,
     - Folding or unfolding mid-count must keep the open dhikr and the visit's numbers.
     - Never use screen sizes, orientation or device type for layout (Apple's Duo rule).
     - Proof for normal iPhones after every Duo change: all iPhone UI tests green and the iPhone screenshots unchanged.
-- **Never commit secrets**, even though the repo is private now. That means certificates, provisioning profiles, `.p8` keys, and `.env` files.
+- **Never commit secrets**: the repo is public. That means certificates, provisioning profiles, `.p8` keys, and `.env` files.
