@@ -24,7 +24,7 @@ Agreed with the owner on 2026-11-11. The reference for Android behavior is the A
 | Auto-timer | Runs only while the app is on screen; the screen is kept awake. Locking the phone or leaving the app **pauses** it; counts are already saved and ▶ resumes. A Dynamic Island display may come later (display only: iOS cannot tick or vibrate in the background) |
 | Language | Chosen **in the app**: an unskippable picker on first launch, plus a Settings row. Native RTL or LTR follows the chosen language. Never rely on the iOS Settings per-app language |
 | Navigation | Bottom tab bar instead of the drawer. Keep the floating **+** button. **Long-press on a card reorders**; card actions stay in the ⋮ menu |
-| Supporter | Two products: one monthly subscription and one one-time purchase. Supporter status is yes/no, with no levels. Android supporters must support again on iOS (separate stores, no accounts) |
+| Supporter | One product: a monthly subscription (owner: no one-time purchase on iPhone; the code still understands one, see "Products"). Supporter status is yes/no, with no levels. Android supporters must support again on iOS (separate stores, no accounts) |
 | Backup import | Format `format: 1`, compatible with Android in both directions. Wird data is **always** imported and stays locked until the user is a supporter (Android drops it) |
 | Rating | Apple's system review prompt replaces the custom launch-7 popup. The menu's "Rate" item opens the App Store review page |
 | Remote content | The welcome popup is **static, built into the app**. There is no "other apps" image. The share text uses the iOS store link. The announcement popup comes from an **iOS-only** Firestore document with the same structure as Android's |
@@ -264,5 +264,4 @@ These are small differences from Android, decided during the build. Each one is 
 ## Waiting on the owner
 
 - Real Android backup files, to confirm the import with real data (a hand-made Android-format file is tested meanwhile).
-- The two products in App Store Connect with the IDs above, and their prices (needs the $99 account).
 - The iOS Firestore document `ios_popup` (see "Firebase setup" above).

@@ -72,7 +72,9 @@ final class WidgetHomeScreenTests: XCTestCase {
         try tapFirst(["Add Widget"])
         sleep(2)
         note("gallery")
-        let search = springboard.searchFields.firstMatch
+        // Not the App Library's search box, which older iOS versions list too (off the screen).
+        let search = springboard.searchFields
+            .matching(NSPredicate(format: "identifier != 'dewey-search-field'")).firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 10), "No search in the widget gallery")
         search.tap()
         search.typeText("Tasbeeh")
