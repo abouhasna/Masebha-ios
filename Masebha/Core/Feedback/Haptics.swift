@@ -3,10 +3,17 @@ import CoreHaptics
 /// Vibrations of a chosen length (≈ VibrationHelper on Android), using the iPhone's Taptic Engine.
 ///
 /// The durations are the same as on Android (60–900 ms), so settings and backups stay compatible.
-/// The Simulator has no haptics: calls are silently ignored there.
+/// The Simulator has no haptics: calls are silently ignored there (the unit tests use a fake engine).
 final class Haptics {
-    private let isSupported = CHHapticEngine.capabilitiesForHardware().supportsHaptics
-    private var engine: CHHapticEngine?
+    private let isSupported: Bool
+    private let makeEngine: @MainActor () throws -> any VibrationEngine
+    private var engine: (any VibrationEngine)?
+
+    init(isSupported: Bool = CHHapticEngine.capabilitiesForHardware().supportsHaptics,
+         makeEngine: @escaping @MainActor () throws -> any VibrationEngine = { try TapticEngine() }) {
+        self.isSupported = isSupported
+        self.makeEngine = makeEngine
+    }
 
     func vibrate(milliseconds: Int) {
         guard isSupported, milliseconds > 0 else { return }
@@ -22,31 +29,43 @@ final class Haptics {
 
     private func play(milliseconds: Int) -> Bool {
         do {
-            let event = CHHapticEvent(
-                eventType: .hapticContinuous,
-                parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.9),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.45),
-                ],
-                relativeTime: 0,
-                duration: Double(milliseconds) / 1000)
-            let pattern = try CHHapticPattern(events: [event], parameters: [])
-            let player = try startedEngine().makePlayer(with: pattern)
-            try player.start(atTime: CHHapticTimeImmediate)
+            if engine == nil { engine = try makeEngine() }
+            try engine?.play(milliseconds: milliseconds)
             return true
         } catch {
             engine = nil
             return false
         }
     }
+}
 
-    private func startedEngine() throws -> CHHapticEngine {
-        if let engine { return engine }
-        let newEngine = try CHHapticEngine()
-        newEngine.playsHapticsOnly = true
-        newEngine.isAutoShutdownEnabled = true
-        try newEngine.start()
-        engine = newEngine
-        return newEngine
+/// A running vibration engine. It fails when iOS has stopped it.
+protocol VibrationEngine {
+    func play(milliseconds: Int) throws
+}
+
+/// The iPhone's own.
+private final class TapticEngine: VibrationEngine {
+    private let engine: CHHapticEngine
+
+    init() throws {
+        engine = try CHHapticEngine()
+        engine.playsHapticsOnly = true
+        engine.isAutoShutdownEnabled = true
+        try engine.start()
+    }
+
+    func play(milliseconds: Int) throws {
+        let event = CHHapticEvent(
+            eventType: .hapticContinuous,
+            parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.9),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.45),
+            ],
+            relativeTime: 0,
+            duration: Double(milliseconds) / 1000)
+        let pattern = try CHHapticPattern(events: [event], parameters: [])
+        let player = try engine.makePlayer(with: pattern)
+        try player.start(atTime: CHHapticTimeImmediate)
     }
 }
