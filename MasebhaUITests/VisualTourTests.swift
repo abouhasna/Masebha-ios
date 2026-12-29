@@ -350,12 +350,28 @@ final class VisualTourTests: XCTestCase {
         screenshot(app, "A59b-statistics-wirds")
     }
 
+    /// The picture App Store Connect asks for with the subscription ("Review Screenshot"): the
+    /// monthly support with its price and terms, as sold.
+    @MainActor
+    func testA9SubscriptionForAppleReview() throws {
+        let app = launchApp(LaunchOptions(demoData: true))
+        app.openSupport()
+        let buy = app.buttons["support.buyMonthly"]
+        XCTAssertTrue(buy.waitForExistence(timeout: 20), "The products did not load")
+        XCTAssertFalse(app.buttons["support.buyOnce"].exists)
+        app.scrollTo(buy)
+        for _ in 0..<3 { app.swipeContentUp() }   // the end of the page: the button and the terms together
+        XCTAssertTrue(buy.isHittable)
+        sleep(1)
+        screenshot(app, "A64-subscription-review")
+    }
+
     @MainActor
     func testA8ArabicSupportAndBackup() throws {
         let app = launchApp(LaunchOptions(language: "ar", demoData: true))
         XCTAssertTrue(app.card("سبحان الله").waitForExistence(timeout: 10))
         app.openSupport(moreLabel: "المزيد")
-        _ = app.buttons["support.buyOnce"].waitForExistence(timeout: 15)
+        _ = app.buttons["support.buyMonthly"].waitForExistence(timeout: 15)
         screenshot(app, "A60-support-screen")
         app.swipeContentUp()
         screenshot(app, "A61-support-pictures")

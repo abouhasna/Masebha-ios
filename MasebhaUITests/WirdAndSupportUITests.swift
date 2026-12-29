@@ -201,12 +201,13 @@ final class SupportUITests: XCTestCase {
     }
 
     @MainActor
-    func testBuyingOnceUnlocksEverythingAndSurvivesARelaunch() throws {
+    func testSubscribingUnlocksEverythingAndSurvivesARelaunch() throws {
         let app = launchApp()
         app.openSupport()
-        let buy = app.buttons["support.buyOnce"]
+        let buy = app.buttons["support.buyMonthly"]
         XCTAssertTrue(buy.waitForExistence(timeout: 20), "The products did not load")
         XCTAssertFalse(app.element("support.manage").exists)
+        XCTAssertFalse(app.buttons["support.buyOnce"].exists)   // only the monthly support is sold
         screenshot(app, "S01-support-before")
         // The pictures of the wird and the widgets, then the purchase options under them.
         app.scrollTo(app.element("support.showcase.widgets"))

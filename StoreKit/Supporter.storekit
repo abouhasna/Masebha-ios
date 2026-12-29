@@ -14,21 +14,7 @@
 
   ],
   "products" : [
-    {
-      "displayPrice" : "9.99",
-      "familyShareable" : false,
-      "internalID" : "6D3A1C53",
-      "localizations" : [
-        {
-          "description" : "One payment unlocks all supporter features forever.",
-          "displayName" : "One-time support",
-          "locale" : "en_US"
-        }
-      ],
-      "productID" : "tanfaa.tasbeeh.support.once",
-      "referenceName" : "Support once",
-      "type" : "NonConsumable"
-    }
+
   ],
   "settings" : {
     "_askToBuyEnabled" : false,

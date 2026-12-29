@@ -38,15 +38,15 @@ final class StoreKitTests {
         // StoreKit's own answer first, so a failure says exactly what the test store returned.
         do {
             let products = try await Product.products(for: SupporterProduct.all)
-            #expect(Set(products.map(\.id)) == Set(SupporterProduct.all), "The test store returned \(products.map(\.id))")
+            #expect(products.map(\.id) == [SupporterProduct.monthly], "The test store returned \(products.map(\.id))")
         } catch {
             Issue.record("Product.products failed: \(error)")
         }
         let (store, _, _) = makeStore()
         await store.loadProducts()
         #expect(store.availability == .ready)
-        #expect(Set(store.products.keys) == Set(SupporterProduct.all))
-        #expect(store.products[SupporterProduct.once]?.displayPrice.isEmpty == false)
+        #expect(Array(store.products.keys) == [SupporterProduct.monthly])   // the only product sold
+        #expect(store.products[SupporterProduct.monthly]?.displayPrice.isEmpty == false)
         #expect(store.products[SupporterProduct.monthly]?.subscription != nil)
     }
 
@@ -57,31 +57,17 @@ final class StoreKitTests {
         #expect(facts == StoreFacts())
     }
 
-    @Test func buyingOnceMakesASupporterThatStays() async {
+    @Test func subscribingMakesASupporterThatStays() async {
         let (store, entitlements, defaults) = makeStore()
         await store.loadProducts()
-        #expect(await store.purchase(SupporterProduct.once) == .purchased)
+        #expect(await store.purchase(SupporterProduct.monthly) == .purchased)
         #expect(entitlements.isSupporter)
-        #expect(entitlements.record.ownsOnce)
+        #expect(entitlements.hasSubscription)
         #expect(store.justBecameSupporter)
 
-        let facts = await StoreFactsReader.read(monthly: nil, now: Date())
-        #expect(facts.once == .active)
+        let facts = await StoreFactsReader.read(monthly: store.products[SupporterProduct.monthly], now: Date())
+        #expect(facts.subscription == .active)
         #expect(Entitlements(defaults: defaults).isSupporter)   // next launch
-    }
-
-    @Test func aRefundEndsTheOneTimePurchase() async throws {
-        let (store, entitlements, _) = makeStore()
-        await store.loadProducts()
-        #expect(await store.purchase(SupporterProduct.once) == .purchased)
-        let latest = await Transaction.latest(for: SupporterProduct.once)
-        guard case .verified(let transaction) = try #require(latest) else {
-            Issue.record("The purchase is not verified")
-            return
-        }
-        try session.refundTransaction(identifier: UInt(transaction.id))
-        await store.refresh()
-        #expect(entitlements.isSupporter == false)
     }
 
     @Test func monthlySupportEndsOnlyAfterTheMargin() async throws {
@@ -107,28 +93,15 @@ final class StoreKitTests {
         #expect(entitlements.isSupporter == false)
     }
 
-    @Test func anExpiredSubscriptionNeverRemovesTheOneTimePurchase() async throws {
-        let (store, entitlements, _) = makeStore()
-        await store.loadProducts()
-        #expect(await store.purchase(SupporterProduct.once) == .purchased)
-        #expect(await store.purchase(SupporterProduct.monthly) == .purchased)
-        try session.expireSubscription(productIdentifier: SupporterProduct.monthly)
-        let facts = await StoreFactsReader.read(monthly: store.products[SupporterProduct.monthly],
-                                                now: Date().addingTimeInterval(30 * 24 * 3600))
-        entitlements.apply(facts)
-        #expect(entitlements.isSupporter)
-        #expect(entitlements.record.ownsOnce)
-    }
-
     @Test func askToBuyUnlocksOnlyAfterApproval() async throws {
         let (store, entitlements, _) = makeStore()
         session.askToBuyEnabled = true
         await store.loadProducts()
-        #expect(await store.purchase(SupporterProduct.once) == .pending)
+        #expect(await store.purchase(SupporterProduct.monthly) == .pending)
         #expect(entitlements.isSupporter == false)
 
         let transactions = try session.allTransactions()
-        let pending = try #require(transactions.first { $0.productIdentifier == SupporterProduct.once })
+        let pending = try #require(transactions.first { $0.productIdentifier == SupporterProduct.monthly })
         try session.approveAskToBuyTransaction(identifier: pending.identifier)
         for _ in 0..<20 where !entitlements.isSupporter {
             await store.refresh()
@@ -141,7 +114,7 @@ final class StoreKitTests {
         let (store, entitlements, _) = makeStore()
         await store.loadProducts()
         session.failTransactionsEnabled = true
-        #expect(await store.purchase(SupporterProduct.once) == .failed)
+        #expect(await store.purchase(SupporterProduct.monthly) == .failed)
         #expect(entitlements.isSupporter == false)
         #expect(store.busyProductID == nil)
     }
@@ -149,7 +122,7 @@ final class StoreKitTests {
     @Test func restoreFindsAPurchaseAfterAReinstall() async {
         let (first, _, _) = makeStore()
         await first.loadProducts()
-        #expect(await first.purchase(SupporterProduct.once) == .purchased)
+        #expect(await first.purchase(SupporterProduct.monthly) == .purchased)
 
         let (reinstalled, entitlements, _) = makeStore()   // empty saved record, like a new install
         #expect(entitlements.isSupporter == false)
