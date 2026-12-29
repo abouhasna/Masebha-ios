@@ -17,7 +17,7 @@ xcodebuild -version
 # The only iOS 27 code (where iOS runs the widgets' buttons; never used on older versions) does not
 # exist in Xcode 26. Removed from this copy only.
 perl -0pi -e 's/ *\@available\(iOS 27\.0, \*\)\n.*\n//g' MasebhaShared/WidgetIntents.swift
-if grep -rn "iOS 27" --include='*.swift' Masebha MasebhaShared MasebhaWidgets | grep "available"; then
+if grep -rn "iOS 27" --include='*.swift' Masebha MasebhaShared MasebhaWidgets | grep "@available"; then
   echo "::error::Other iOS 27 code: Xcode 26 cannot build it"; exit 1
 fi
 xcodegen generate

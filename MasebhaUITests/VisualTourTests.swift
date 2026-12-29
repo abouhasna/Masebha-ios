@@ -261,6 +261,13 @@ final class VisualTourTests: XCTestCase {
         app.tab("الأذكار")
         XCTAssertTrue(app.card("سبحان الله").waitForExistence(timeout: 5))
         screenshot(app, "A46-list-white-theme")
+
+        // The statistics of one dhikr on a light theme: its bar and "Close".
+        app.tab("الإحصائيات")
+        app.scrollTo(app.element("stats.row")).tap()
+        XCTAssertTrue(app.element("stats.detail.total").waitForExistence(timeout: 5))
+        screenshot(app, "A46b-statistics-of-a-dhikr-white-theme")
+        app.buttons["stats.detail.close"].tap()
     }
 
     @MainActor
@@ -363,7 +370,7 @@ final class VisualTourTests: XCTestCase {
         for _ in 0..<3 { app.swipeContentUp() }   // the end of the page: the button and the terms together
         XCTAssertTrue(buy.isHittable)
         sleep(1)
-        screenshot(app, "A64-subscription-review")
+        screenshot(app, "A69-subscription-review")
     }
 
     @MainActor

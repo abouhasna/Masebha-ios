@@ -22,6 +22,16 @@ struct SideStripBar<Pill: View, Items: View>: ToolbarContent {
     }
 }
 
+/// iOS draws a glass capsule around the buttons of a bar. iOS 26's one turns pale when the list
+/// under the bar is light, although the bar is dark: white text on it cannot be read. On iOS 26 the
+/// buttons above a list therefore go without it, as before iOS 26; iOS 27's glass stays dark.
+enum BarGlass {
+    static var isReadable: Bool {
+        if #available(iOS 27.0, *) { return true }
+        return false
+    }
+}
+
 /// The toolbar group of icon buttons on the counter and wird screens (▶ ☾ … ⋮).
 struct ActionPill<Content: View>: View {
     let color: Color

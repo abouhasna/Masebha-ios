@@ -35,6 +35,7 @@ struct AzkarToolbar: ViewModifier {
                 ToolbarItem(placement: .topBarTrailing) {
                     SupportPill(color: color, showsText: !hasSideStrip, action: onSupport)
                 }
+                .sharedBackgroundVisibility(BarGlass.isReadable ? .automatic : .hidden)
             }
         } else {
             content.toolbar {
@@ -105,12 +106,10 @@ struct SupportPill: View {
         .accessibilityIdentifier("list.support")
     }
 
-    /// iOS 26 already draws a glass capsule around toolbar items; earlier versions get ours.
+    /// iOS 27 draws a glass capsule around toolbar items; earlier versions get ours (see `BarGlass`).
     @ViewBuilder
     private var background: some View {
-        if #available(iOS 26.0, *) {
-            EmptyView()
-        } else {
+        if !BarGlass.isReadable {
             Capsule().fill(Color(argb: color).opacity(0.15))
                 .overlay(Capsule().stroke(Color(argb: color).opacity(0.2), lineWidth: 1))
         }

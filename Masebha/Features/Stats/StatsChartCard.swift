@@ -236,13 +236,31 @@ struct StatsDetailSheet: View {
             .navigationTitle(tr("tab.stats"))
             .navigationBarTitleDisplayMode(.inline)
             .themedNavigationBar(palette.tools)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(tr("common.close")) { dismiss() }
-                        .accessibilityIdentifier("stats.detail.close")
-                }
-            }
+            .modifier(StatsCloseButton { dismiss() })
         }
         .tint(Color(argb: ColorMath.readableIcon(accent: palette.toolsAccent, on: palette.tools)))
+    }
+}
+
+/// "Close" in the statistics' colored bar (see `BarGlass`).
+private struct StatsCloseButton: ViewModifier {
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.toolbar {
+                ToolbarItem(placement: .cancellationAction) { button }
+                    .sharedBackgroundVisibility(BarGlass.isReadable ? .automatic : .hidden)
+            }
+        } else {
+            content.toolbar {
+                ToolbarItem(placement: .cancellationAction) { button }
+            }
+        }
+    }
+
+    private var button: some View {
+        Button(tr("common.close"), action: action)
+            .accessibilityIdentifier("stats.detail.close")
     }
 }
