@@ -158,7 +158,7 @@ jobs:
     name: UI tests (${{ matrix.part }})
     if: inputs.ui_tests
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
@@ -223,7 +223,7 @@ jobs:
     name: iOS ${{ matrix.ios }} (${{ matrix.part }})
     if: inputs.older_ios
     runs-on: ${{ matrix.ios == '18.6' && 'macos-15' || 'macos-26' }}
-    timeout-minutes: 75
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

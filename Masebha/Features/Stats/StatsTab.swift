@@ -51,6 +51,7 @@ struct StatsView: View {
         .navigationTitle(tr("tab.stats"))
         .navigationBarTitleDisplayMode(.inline)
         .themedNavigationBar(palette.tools)
+        .tabBar(over: palette.background)
         .sheet(item: $detail) { detail in
             StatsDetailSheet(detail: detail, today: data.today)
                 .appLanguageAndFont(environment)

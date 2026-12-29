@@ -71,6 +71,7 @@ struct WirdListView: View {
         .navigationTitle(tr("tab.wird"))
         .navigationBarTitleDisplayMode(.inline)
         .themedNavigationBar(palette.tools)
+        .tabBar(over: palette.background)
         .sheet(item: $editor) { mode in
             WirdEditorSheet(mode: mode) { wird in
                 try save(wird, mode: mode)

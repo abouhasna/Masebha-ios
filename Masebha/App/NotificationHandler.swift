@@ -56,6 +56,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = NotificationHandler.shared
+        if #unavailable(iOS 26.0) {
+            // iOS 17 and 18 draw "Cancel" and "OK" in the color of the screen's buttons: white on most
+            // themes, so "Cancel" was white on white. Black, as iOS 26 and later do by themselves.
+            UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = .label
+        }
         return true
     }
 }

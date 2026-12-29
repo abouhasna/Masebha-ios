@@ -144,6 +144,8 @@ final class VisualTourTests: XCTestCase {
         app.element("settings.fontSize").tap()
         app.tapItem("كبير جداً")
         app.tab("الأذكار")
+        // The list is still scrolled down to the last card opened, and the helper only scrolls down.
+        for _ in 0..<3 { app.swipeDown() }
         app.openCard(medium)
         app.buttons["counter.more"].tap()
         app.tapItem("عدد اليوم")

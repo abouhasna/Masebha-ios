@@ -9,6 +9,7 @@ nonisolated enum NumberText {
         formatter.numberStyle = .decimal
         formatter.groupingSeparator = ","
         formatter.usesGroupingSeparator = true
+        formatter.groupingSize = 3   // iOS 17 has none in this locale: it showed 1000 instead of 1,000
         return formatter
     }()
 
