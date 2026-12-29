@@ -33,6 +33,8 @@ nonisolated struct DatabaseFiles: Sendable {
     ///   fails (no space left…), nothing is lost: the app goes on with the old file and the next
     ///   launch tries again.
     /// - After the move, a missing shared folder is an error: the app never starts with empty data.
+    ///   The same when the shared file is there but cannot be opened (the phone was just restarted
+    ///   and is still locked: iOS then also hides `movedKey`).
     func openDatabase(defaults: UserDefaults = .standard) throws -> AppDatabase {
         let moved = defaults.bool(forKey: Self.movedKey)
         guard let shared else {
@@ -50,6 +52,7 @@ nonisolated struct DatabaseFiles: Sendable {
                 }
                 database = try AppDatabase.open(at: shared)
             } catch {
+                guard Self.exists(original) || !Self.exists(shared) else { throw error }
                 return try AppDatabase.open(at: original)
             }
             defaults.set(true, forKey: Self.movedKey)

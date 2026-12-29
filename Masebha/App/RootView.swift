@@ -42,7 +42,10 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             // Leaving the app: the widgets show what was just counted, in the current theme and language.
-            if phase == .background { WidgetBridge.update(environment) }
+            if phase == .background {
+                WidgetBridge.update(environment)
+                environment.haptics.stop()
+            }
         }
         .onOpenURL { AppRouting.shared.open($0) }   // a widget was tapped
     }
@@ -62,8 +65,11 @@ extension View {
 }
 
 /// Shown only if the database could not be opened. The app never starts with empty data instead.
+/// `retry` runs each time this screen comes up: the data may only have been locked.
 struct StartupErrorView: View {
     let error: Error
+    let retry: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(spacing: 16) {
@@ -83,5 +89,9 @@ struct StartupErrorView: View {
                 .multilineTextAlignment(.center)
         }
         .padding(32)
+        .onAppear(perform: retry)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { retry() }
+        }
     }
 }

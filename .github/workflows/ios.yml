@@ -20,6 +20,10 @@ on:
         description: "Only the widget speed test (the real widget on the Home Screen)"
         type: boolean
         default: false
+      older_ios:
+        description: "The tests on older iPhones too (iOS 17, 18 and 26)"
+        type: boolean
+        default: false
       duo_screenshots:
         description: "iPhone Duo screenshots (the screenshot tour on the Duo simulator)"
         type: boolean
@@ -210,5 +214,57 @@ jobs:
         with:
           name: walkthrough-video
           path: build/walkthrough.*
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The same tests on older iOS versions (on demand), built with Xcode 26: Xcode 27's Macs only have
+  # iOS 27. iOS 18 runs on the smallest iPhone the app supports.
+  older-ios:
+    name: iOS ${{ matrix.ios }} (${{ matrix.part }})
+    if: inputs.older_ios
+    runs-on: ${{ matrix.ios == '18.6' && 'macos-15' || 'macos-26' }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        ios: ["18.6", "26.5"]
+        part: [unit, widget, tour, counter-settings, others]
+        include:
+          - ios: "17.5"
+            part: unit
+          - ios: "17.5"
+            part: tour
+          - ios: "17.5"
+            part: counter-settings
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install XcodeGen
+        run: bash scripts/ci/install-xcodegen.sh
+
+      - name: Prepare the project and the simulator
+        id: sim
+        run: bash scripts/ci/older-ios.sh "${{ matrix.ios }}"
+
+      - name: Start the simulator and wait until the Mac is calm
+        run: bash scripts/ci/settle-simulator.sh "${{ steps.sim.outputs.udid }}"
+
+      - name: Run this part's tests
+        run: bash scripts/ci/run-tests.sh "${{ steps.sim.outputs.udid }}" "${{ matrix.part }}"
+
+      - name: Export test summary and screenshots
+        if: always()
+        run: bash scripts/ci/export-test-results.sh
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-${{ matrix.ios }}-${{ matrix.part }}
+          path: |
+            build/test-results/summary.json
+            build/test-results/tests.json
+            build/test-results/screenshots
           if-no-files-found: warn
           retention-days: 14

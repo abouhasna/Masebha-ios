@@ -10,6 +10,17 @@ final class Haptics {
 
     func vibrate(milliseconds: Int) {
         guard isSupported, milliseconds > 0 else { return }
+        // iOS stops the engine by itself (the app was in the background, a phone call): a kept
+        // engine then fails, so the vibration is played once more with a fresh one.
+        if !play(milliseconds: milliseconds) { _ = play(milliseconds: milliseconds) }
+    }
+
+    /// The app leaves the screen: iOS stops the engine, the next vibration starts a new one.
+    func stop() {
+        engine = nil
+    }
+
+    private func play(milliseconds: Int) -> Bool {
         do {
             let event = CHHapticEvent(
                 eventType: .hapticContinuous,
@@ -22,10 +33,10 @@ final class Haptics {
             let pattern = try CHHapticPattern(events: [event], parameters: [])
             let player = try startedEngine().makePlayer(with: pattern)
             try player.start(atTime: CHHapticTimeImmediate)
+            return true
         } catch {
-            // The engine can be stopped by the system (e.g. app in background). Drop it and
-            // create a fresh one next time instead of relying on callbacks.
             engine = nil
+            return false
         }
     }
 

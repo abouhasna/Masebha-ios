@@ -14,11 +14,8 @@ struct MasebhaApp: App {
                 RootView()
                     .environment(environment)
             case .failure(let error):
-                StartupErrorView(error: error)
-                    .onAppear {
-                        // Started in the background while the data was locked (just after a restart): try again.
-                        startup = AppStartup.shared
-                    }
+                // Started in the background while the data was locked (just after a restart): try again.
+                StartupErrorView(error: error) { startup = AppStartup.shared }
             }
         }
     }

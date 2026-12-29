@@ -113,6 +113,18 @@ struct DatabaseFilesTests {
         #expect(!DatabaseFiles.exists(files.original))
     }
 
+    /// The phone was just restarted and is still locked: the file cannot be opened, and iOS hides
+    /// that it was moved. An error (the app tries again), never a new empty database.
+    @Test func aSharedFileThatCannotBeOpenedIsNeverReplaced() throws {
+        let unreadable = Data("not a database, cannot be opened".utf8)
+        try FileManager.default.createDirectory(at: shared.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try unreadable.write(to: shared)
+        #expect(throws: (any Error).self) { try files.openDatabase(defaults: defaults) }
+        #expect(!DatabaseFiles.exists(files.original))
+        #expect(try Data(contentsOf: shared) == unreadable)
+        #expect(!moved)
+    }
+
     // MARK: The widgets' side
 
     @Test func aWidgetNeverCreatesTheDatabase() throws {

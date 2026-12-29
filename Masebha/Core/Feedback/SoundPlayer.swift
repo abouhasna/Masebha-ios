@@ -12,6 +12,9 @@ final class SoundPlayer {
     private var sessionConfigured = false
 
     init() {
+        // Before the players: preparing them (at launch) starts the app's audio session, and iOS's
+        // default one stops what is playing in other apps (a Quran recitation, a video).
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default)
         tapPlayers = (0..<3).compactMap { _ in SoundPlayer.makePlayer("tap") }  // overlap fast taps
         loopPlayer = SoundPlayer.makePlayer("loop")
         nextPlayer = SoundPlayer.makePlayer("next")
@@ -48,7 +51,7 @@ final class SoundPlayer {
             try AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default)
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
-            // Without a session the system default (also ambient) is used; nothing to recover.
+            // The sound may not play this time; nothing to recover.
         }
     }
 
