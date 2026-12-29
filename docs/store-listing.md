@@ -49,7 +49,9 @@ counter, no in-app suggestion form) and update it when a feature changes.
 - ثيمات وألوان، ويمكنك اختيار كل لون بنفسك من الإعدادات المتقدمة.
 - التحكم بحجم الخط ومدة الاهتزاز، وإعدادات أخرى كثيرة.
 - التاريخ الهجري، مع إمكانية تعديله يومًا أو يومين حسب بلدك.
-- الإحصائيات: مجموع أذكارك، وعددك في آخر 7 أيام و7 أسابيع و7 أشهر (هجري أو ميلادي)، وعدد هذا العام.
+- الإحصائيات: أيامك المتتالية في الذكر، ومجموع أذكارك، وعددك في كل يوم وأسبوع وشهر (هجري أو ميلادي)، وأفضل أيامك.
+- وضع الهدف (اختياري): ترى على كل ذكر إن أكملت دورته اليوم أم لا.
+- سبّحت خارج التطبيق؟ أضف العدد إلى مجموعك وإلى عدد اليوم.
 - باللغتين العربية والإنجليزية.
 
 🔒 بياناتك لك:
@@ -113,7 +115,9 @@ Tap anywhere on the screen to count. The app keeps track of the loops and the to
 - Themes and colors, and you can pick every color yourself in Advanced settings.
 - Text size, vibration length and many more settings.
 - The Hijri date, adjustable by a day or two for your country.
-- Statistics: the total of your adhkar, and your counts over the last 7 days, 7 weeks and 7 months (Hijri or Gregorian), plus this year's.
+- Statistics: your streak of days, the total of your adhkar, your counts by day, week and month (Hijri or Gregorian), and your best days.
+- Goal mode (optional): each dhikr shows whether you completed its loop today.
+- Counted outside the app? Add that number to your total and to today's count.
 - Arabic and English.
 
 🔒 Your data stays yours:
