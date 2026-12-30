@@ -42,6 +42,7 @@ struct CounterView: View {
         .alert(tr("counter.missing"), isPresented: $notFound) {
             Button(tr("common.ok"), role: .cancel) { dismiss() }
         }
+        .readableDialogs()
     }
 
     @ViewBuilder

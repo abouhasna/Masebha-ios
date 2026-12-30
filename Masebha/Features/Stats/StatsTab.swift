@@ -66,6 +66,7 @@ struct StatsView: View {
         } message: {
             Text(errorMessage ?? "")
         }
+        .readableDialogs()
         .onAppear(perform: reload)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { reload() }

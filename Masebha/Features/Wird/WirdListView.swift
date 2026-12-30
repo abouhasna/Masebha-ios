@@ -109,6 +109,7 @@ struct WirdListView: View {
         } message: {
             Text(errorMessage ?? "")
         }
+        .readableDialogs()
         .onAppear(perform: appear)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { reload() }

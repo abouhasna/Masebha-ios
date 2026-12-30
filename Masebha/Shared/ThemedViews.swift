@@ -27,15 +27,12 @@ extension View {
         modifier(ThemedNavigationBar(color: color, barShown: barShown))
     }
 
-    /// The icons of a card's ⋮ menu in the color of its text. iOS 18 draws them in the color of the
-    /// screen's buttons: white on most themes, on a light menu. iOS 26 and later do this by themselves.
-    @ViewBuilder
-    func readableMenuIcons() -> some View {
-        if #available(iOS 26.0, *) {
-            self
-        } else {
-            tint(.primary)
-        }
+    /// The icons of the cards' ⋮ menus and the dialogs' "Cancel" and "OK" in black, like their text.
+    /// iOS draws them in the tint around them, here the color of the bar's buttons: white on most
+    /// themes, so white on white when the theme is light. Goes after the screen's dialogs. The bars
+    /// do not change: they get their colors from outside the screen or set them themselves.
+    func readableDialogs() -> some View {
+        tint(Color.primary)
     }
 }
 
