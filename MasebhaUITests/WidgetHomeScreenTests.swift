@@ -92,7 +92,9 @@ final class WidgetHomeScreenTests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 10))
         add.tap()
         sleep(2)
-        try tapFirst(["Done"])
+        // Ends the editing: "Done", or the Home button on an iPhone that has one.
+        let done = springboard.buttons["Done"].firstMatch
+        if done.waitForExistence(timeout: 5) { done.tap() } else { XCUIDevice.shared.press(.home) }
         sleep(2)
     }
 
