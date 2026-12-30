@@ -6,7 +6,7 @@ Agreed with the owner on 2026-11-11. The reference for Android behavior is the A
 
 | Need | Choice |
 |---|---|
-| UI | Swift 6 + SwiftUI, iOS 17+, iPhone only |
+| UI | Swift 6 + SwiftUI, iOS 18+, iPhone only |
 | Database | GRDB (SQLite) with versioned migrations |
 | Settings | UserDefaults, behind one typed wrapper that lists every key and default in one place |
 | Purchases | StoreKit 2 |

@@ -6,7 +6,7 @@ name: Masebha
 options:
   bundleIdPrefix: tanfaa
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "18.0"   # every iPhone that ran iOS 17 can have iOS 18; on iOS 17 Arabic lists came out mirrored
   # Arabic is the base language, like values/ on Android.
   developmentLanguage: ar
   createIntermediateGroups: true

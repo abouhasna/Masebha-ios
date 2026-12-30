@@ -190,8 +190,8 @@ final class SupportUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-        // See StoreKitTests: on CI the local test store returns no products. Remove this line to try again.
-        throw XCTSkip("The CI simulator's local StoreKit test store returns no products; verified with sandbox/TestFlight instead")
+        // Apple's local test store works on CI since iOS 27.2; the older simulators' one returns no products.
+        guard #available(iOS 27.0, *) else { throw XCTSkip("No local StoreKit test store on this simulator") }
         let url = try XCTUnwrap(Bundle(for: SupportUITests.self).url(forResource: "Supporter", withExtension: "storekit"))
         let session = try SKTestSession(contentsOf: url)
         session.resetToDefaultState()

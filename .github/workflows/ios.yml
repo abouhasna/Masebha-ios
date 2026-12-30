@@ -21,7 +21,7 @@ on:
         type: boolean
         default: false
       older_ios:
-        description: "The tests on older iPhones too (iOS 17, 18 and 26)"
+        description: "The tests on older iPhones too (iOS 18 and 26)"
         type: boolean
         default: false
       duo_screenshots:
@@ -229,13 +229,6 @@ jobs:
       matrix:
         ios: ["18.6", "26.5"]
         part: [unit, widget, tour, counter-settings, others]
-        include:
-          - ios: "17.5"
-            part: unit
-          - ios: "17.5"
-            part: tour
-          - ios: "17.5"
-            part: counter-settings
     steps:
       - name: Check out
         uses: actions/checkout@v7

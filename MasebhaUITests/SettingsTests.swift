@@ -99,7 +99,7 @@ final class SettingsUITests: XCTestCase {
         screenshot(app, "L9-english-iphone-arabic-counter")
     }
 
-    /// In Arabic a card's ⋮ is on the left. On iOS 17 the lists were drawn as a mirror image.
+    /// In Arabic a card's ⋮ is on the left, never a mirror image (seen on iOS 17, no longer supported).
     @MainActor
     private func assertCardMenuOnTheLeft(_ app: XCUIApplication) {
         let card = app.card("سبحان الله")

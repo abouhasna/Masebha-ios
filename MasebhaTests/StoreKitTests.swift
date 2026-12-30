@@ -7,8 +7,9 @@ import Testing
 /// Purchases end to end against Apple's local test store (StoreKit/Supporter.storekit):
 /// real StoreKit transactions, verification, refunds, expiry, "Ask to Buy" and failures.
 ///
-/// Turned off on CI: there the local test store returns no products at all (checked on iOS 26.4
-/// and 26.5 simulators, signed app, current .storekit format), so nothing below can run. The rules
+/// Turned off on CI: the iOS 26 simulators' test store returns no products at all. On iOS 27.2 it
+/// does (2026-12-30): all of these passed except the first purchase, which waits forever inside the
+/// test store (the same purchase works in the UI test, SupportUITests, which runs on iOS 27). The rules
 /// these tests exercise are fully covered by `SupporterRulesTests` and `EntitlementsTests`; real
 /// purchases are checked with the owner's Apple account (sandbox / TestFlight). To try again,
 /// remove the `.disabled` trait.

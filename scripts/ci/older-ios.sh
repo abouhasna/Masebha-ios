@@ -2,12 +2,11 @@
 # Prepares a test run on an older iOS version: selects Xcode 26, generates the project, and creates a
 # simulator with that version. Writes the simulator's udid to the step's output.
 #
-# Usage: older-ios.sh <iOS version>   (17.5, 18.6 or 26.5)
+# Usage: older-ios.sh <iOS version>   (18.6 or 26.5)
 set -euo pipefail
 
 ios="$1"
 case "${ios}" in
-  17.*) xcode=26.6; device="iPhone 15" ;;
   18.*) xcode=26.3; device="iPhone SE (3rd generation)" ;;   # the smallest screen, on GitHub's macOS 15
   *)    xcode=26.6; device="iPhone 17" ;;
 esac
