@@ -50,6 +50,7 @@ struct FontPickerView: View {
         } message: {
             Text(tr("font.locked.message"))
         }
+        .readableDialogs()
     }
 
     private func choose(_ family: FontFamily, isSupporter: Bool) {

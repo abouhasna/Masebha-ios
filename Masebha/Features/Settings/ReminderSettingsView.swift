@@ -69,6 +69,7 @@ struct ReminderSettingsView: View {
             }
             Button(tr("common.cancel"), role: .cancel) {}
         }
+        .readableDialogs()
     }
 
     private var statusText: String {

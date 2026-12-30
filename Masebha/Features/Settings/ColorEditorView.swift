@@ -72,6 +72,7 @@ struct ColorEditorView: View {
         .alert(tr("colors.saved"), isPresented: $saved) {
             Button(tr("common.ok"), role: .cancel) {}
         }
+        .readableDialogs()
     }
 
     private var slots: [ColorSlot] {

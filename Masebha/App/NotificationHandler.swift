@@ -57,10 +57,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = NotificationHandler.shared
         if #unavailable(iOS 26.0) {
-            // iOS 18's dialogs are always light, on the dark Settings pages too: "Cancel" and "OK" were
-            // white on white there. Black everywhere (see also `readableDialogs`).
-            UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = .label
-            // It also hides the tab bar's background on short pages: the gray tabs could not be seen
+            // iOS 18 hides the tab bar's background on short pages: the gray tabs could not be seen
             // on the dark ones. Always drawn, as it already is on longer pages.
             let tabBar = UITabBarAppearance()
             tabBar.configureWithDefaultBackground()

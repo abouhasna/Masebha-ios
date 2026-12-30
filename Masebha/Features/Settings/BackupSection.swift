@@ -115,6 +115,7 @@ struct BackupPresentation: ViewModifier {
                 Text(flow.message ?? "")
                     .accessibilityIdentifier("backup.message")
             }
+            .readableDialogs()
     }
 }
 

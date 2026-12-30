@@ -68,6 +68,7 @@ struct SupportView: View {
         } message: {
             Text(message ?? "")
         }
+        .readableDialogs()
     }
 
     // MARK: Parts

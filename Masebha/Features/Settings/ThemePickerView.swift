@@ -34,6 +34,7 @@ struct ThemePickerView: View {
         } message: {
             Text(tr("theme.locked.message"))
         }
+        .readableDialogs()
     }
 
     private func choose(_ theme: Theme, isSupporter: Bool) {
