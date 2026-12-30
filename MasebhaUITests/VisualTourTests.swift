@@ -144,8 +144,10 @@ final class VisualTourTests: XCTestCase {
         app.element("settings.fontSize").tap()
         app.tapItem("كبير جداً")
         app.tab("الأذكار")
-        // The list is still scrolled down to the last card opened, and the helper only scrolls down.
-        for _ in 0..<3 { app.swipeDown() }
+        // The list is still scrolled down to the last card opened, and the helper only scrolls down:
+        // back up until the card shows (slowly, not to fly past it).
+        let mediumCard = app.card(medium)
+        for _ in 0..<6 where !(mediumCard.exists && mediumCard.isHittable) { app.swipeDown(velocity: .slow) }
         app.openCard(medium)
         app.buttons["counter.more"].tap()
         app.tapItem("عدد اليوم")
@@ -270,6 +272,35 @@ final class VisualTourTests: XCTestCase {
         XCTAssertTrue(app.element("stats.detail.total").waitForExistence(timeout: 5))
         screenshot(app, "A46b-statistics-of-a-dhikr-white-theme")
         app.buttons["stats.detail.close"].tap()
+    }
+
+    /// The menus and questions on the white theme: their icons and "Cancel" must show there too.
+    @MainActor
+    func testA5bArabicWhiteThemeDialogs() throws {
+        let app = launchApp(LaunchOptions(language: "ar", demoData: true))
+        XCTAssertTrue(app.card("سبحان الله").waitForExistence(timeout: 10))
+        app.openSettings(moreLabel: "المزيد")
+        app.element("settings.theme").tap()
+        app.element("theme.theme2").tap()
+        app.tab("الأذكار")
+        let card = app.card("سبحان الله")
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        card.buttons.matching(identifier: "card.menu").firstMatch.tap()
+        XCTAssertTrue(app.buttons["ترتيب"].waitForExistence(timeout: 5))
+        screenshot(app, "A46c-card-menu-white-theme")
+        app.tapItem("حذف")
+        let cancel = app.alerts.firstMatch.buttons["الغاء"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        screenshot(app, "A46d-delete-confirmation-white-theme")
+        cancel.tap()
+        app.openCard("سبحان الله")
+        app.count(3)
+        app.buttons["counter.more"].tap()
+        XCTAssertTrue(app.buttons["تصفير"].waitForExistence(timeout: 5))
+        screenshot(app, "A46e-counter-menu-white-theme")
+        app.tapItem("تصفير")
+        XCTAssertTrue(app.buttons["تصفير الكل"].waitForExistence(timeout: 5))
+        screenshot(app, "A46f-reset-dialog-white-theme")
     }
 
     @MainActor

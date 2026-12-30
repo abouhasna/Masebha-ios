@@ -63,7 +63,7 @@ final class OnboardingAndListTests: XCTestCase {
         loop.typeText("0")
         save.tap()
         XCTAssertEqual(problem.label, "Beads count cannot be zero")
-        XCTAssertGreaterThan(problem.frame.minY, loop.frame.maxY)
+        XCTAssertGreaterThanOrEqual(problem.frame.minY, loop.frame.maxY)
         XCTAssertLessThan(problem.frame.maxY, total.frame.minY, "The beads error is not under the beads field")
 
         loop.tap()

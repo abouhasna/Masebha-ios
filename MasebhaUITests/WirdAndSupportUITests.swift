@@ -157,6 +157,11 @@ final class WirdUITests: XCTestCase {
         // The menu shows the time; Turn off removes it.
         app.wirdMenu("My Azkar", choose: "Daily reminder: 08:00")
         let off = app.buttons["wird.reminder.off"]
+        // On the smallest iPhone the button is under the edge of the half-height window: pull it up.
+        if !off.waitForExistence(timeout: 5) {
+            app.navigationBars["Daily reminder"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+        }
         XCTAssertTrue(off.waitForExistence(timeout: 5))
         off.tap()
         XCTAssertTrue(off.waitForNonExistence(timeout: 10))
@@ -198,6 +203,12 @@ final class SupportUITests: XCTestCase {
         session.disableDialogs = true
         session.clearTransactions()
         self.session = session
+    }
+
+    /// The Simulator keeps a test purchase: without this, the tests that follow start as a supporter.
+    override func tearDown() {
+        session?.clearTransactions()
+        session = nil
     }
 
     @MainActor
