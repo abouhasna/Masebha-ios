@@ -50,7 +50,6 @@ struct SupportView: View {
         .navigationTitle(tr("more.support"))
         .navigationBarTitleDisplayMode(.inline)
         .themedNavigationBar(environment.palette.tools)
-        .tabBar(over: SettingsStyle.background)
         .task { await store.loadProducts() }
         .onAppear { store.justBecameSupporter = false }
         .onChange(of: store.justBecameSupporter) { _, became in

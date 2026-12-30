@@ -88,6 +88,7 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(azkar.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(azkar.frame.midX, app.tabButton("المزيد").frame.midX, "Tabs should be right to left")
         screenshot(app, "L7-english-iphone-arabic-list")
+        assertCardMenuOnTheLeft(app)
         app.openSettings(moreLabel: "المزيد")
         XCTAssertTrue(app.element("settings.theme").waitForExistence(timeout: 5))
         assertBackButton(app, onTheLeft: false)
@@ -96,6 +97,23 @@ final class SettingsUITests: XCTestCase {
         app.openCard("سبحان الله")
         assertBackButton(app, onTheLeft: false)
         screenshot(app, "L9-english-iphone-arabic-counter")
+    }
+
+    /// In Arabic a card's ⋮ is on the left. On iOS 17 the lists were drawn as a mirror image.
+    @MainActor
+    private func assertCardMenuOnTheLeft(_ app: XCUIApplication) {
+        let card = app.card("سبحان الله")
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        let menu = card.buttons.matching(identifier: "card.menu").firstMatch
+        XCTAssertLessThan(menu.frame.midX, card.frame.midX, "The list is a mirror image")
+    }
+
+    /// An iPhone in Arabic and the app in Arabic: most users.
+    @MainActor
+    func testArabicListIsNotMirrored() throws {
+        let app = launchApp(LaunchOptions(language: "ar"))
+        assertCardMenuOnTheLeft(app)
+        screenshot(app, "L10-arabic-iphone-arabic-list")
     }
 
     /// The back button sits on the reading side: left in English, right in Arabic.

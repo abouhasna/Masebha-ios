@@ -94,7 +94,10 @@ final class AppEnvironment {
     /// arrows pointed the wrong way and some lists were drawn as a mirror image. When the two
     /// languages agree this changes nothing. Called on every language change (the first choice
     /// included) and when the root screen appears after a launch (before that there is no window).
+    /// Never on iOS 17: there it turns the lists and menus a second time, and Arabic came out as a
+    /// mirror image (seen on iOS 17.5; iOS 18 and later are right).
     func applyLayoutDirection() {
+        guard #available(iOS 18.0, *) else { return }
         let direction: UITraitEnvironmentLayoutDirection = settings.language.isRightToLeft ? .rightToLeft : .leftToRight
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             scene.traitOverrides.layoutDirection = direction

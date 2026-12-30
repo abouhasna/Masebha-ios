@@ -60,6 +60,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             // iOS 17 and 18 draw "Cancel" and "OK" in the color of the screen's buttons: white on most
             // themes, so "Cancel" was white on white. Black, as iOS 26 and later do by themselves.
             UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = .label
+            // They also hide the tab bar's background on short pages: the gray tabs could not be seen
+            // on the dark ones. Always drawn, as it already is on longer pages.
+            let tabBar = UITabBarAppearance()
+            tabBar.configureWithDefaultBackground()
+            UITabBar.appearance().scrollEdgeAppearance = tabBar
         }
         return true
     }

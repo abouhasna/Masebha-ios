@@ -29,7 +29,6 @@ struct ThemePickerView: View {
         .navigationTitle(tr("settings.theme"))
         .navigationBarTitleDisplayMode(.inline)
         .themedNavigationBar(environment.palette.tools)
-        .tabBar(over: SettingsStyle.background)
         .alert(tr("theme.locked.title"), isPresented: isPresented($lockedTheme)) {
             Button(tr("common.ok"), role: .cancel) {}
         } message: {

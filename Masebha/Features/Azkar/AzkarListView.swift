@@ -81,7 +81,6 @@ struct AzkarListView: View {
         .modifier(AzkarToolbar(palette: palette, hijriOffset: settings.hijriOffset, language: settings.language,
                                now: now, onSupport: onSupport))
         .themedNavigationBar(palette.tools)
-        .tabBar(over: palette.background)
         .sheet(item: $editor) { mode in
             DhikrEditorSheet(mode: mode) { output in
                 try save(output, mode: mode)

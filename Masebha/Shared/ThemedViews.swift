@@ -27,19 +27,6 @@ extension View {
         modifier(ThemedNavigationBar(color: color, barShown: barShown))
     }
 
-    /// The tab bar over a page of this color, on iOS 17 and 18: dark on dark pages, light on light
-    /// ones, and always drawn. Left alone, iOS 18 hides the bar's background on short pages, and the
-    /// gray tabs could not be seen on the dark ones. iOS 26 and later: the glass adapts by itself.
-    @ViewBuilder
-    func tabBar(over page: ARGB) -> some View {
-        if #available(iOS 26.0, *) {
-            self
-        } else {
-            toolbarBackground(.visible, for: .tabBar)
-                .toolbarColorScheme(ColorMath.isLight(page) ? .light : .dark, for: .tabBar)
-        }
-    }
-
     /// The icons of a card's menu in the color of its text. iOS 17 and 18 draw them in the color of the
     /// screen's buttons: white on most themes, on a light menu. iOS 26 and later do this by themselves.
     @ViewBuilder
@@ -99,7 +86,6 @@ extension View {
             .background(Color(argb: SettingsStyle.background).ignoresSafeArea())
             .environment(\.colorScheme, .dark)
             .tint(Color(argb: SettingsStyle.accent))
-            .tabBar(over: SettingsStyle.background)
     }
 
     func settingsRowBackground() -> some View {

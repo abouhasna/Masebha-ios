@@ -84,6 +84,5 @@ struct WirdLockedView: View {
         .navigationTitle(tr("tab.wird"))
         .navigationBarTitleDisplayMode(.inline)
         .themedNavigationBar(environment.palette.tools)
-        .tabBar(over: SettingsStyle.background)
     }
 }
