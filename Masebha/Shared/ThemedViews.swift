@@ -27,14 +27,19 @@ extension View {
         modifier(ThemedNavigationBar(color: color, barShown: barShown))
     }
 
-    /// The icons of a card's menu in the color of its text. iOS 17 and 18 draw them in the color of the
-    /// screen's buttons: white on most themes, on a light menu. iOS 26 and later do this by themselves.
+    /// The ⋮ menu of a card, on older iOS versions (iOS 26 and later need nothing).
+    /// - iOS 17 and 18 draw its icons in the color of the screen's buttons: white on most themes, on a
+    ///   light menu. Here they get the color of the menu's text.
+    /// - iOS 17 also gives a tap on ⋮ to the card, which opened the counter on top of the menu. An
+    ///   empty tap action on the menu keeps the tap away from the card; the menu still opens.
     @ViewBuilder
-    func readableMenuIcons() -> some View {
+    func cardMenu() -> some View {
         if #available(iOS 26.0, *) {
             self
-        } else {
+        } else if #available(iOS 18.0, *) {
             tint(.primary)
+        } else {
+            tint(.primary).onTapGesture {}
         }
     }
 }

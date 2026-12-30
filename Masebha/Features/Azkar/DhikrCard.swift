@@ -59,7 +59,7 @@ struct DhikrCard: View {
                             .frame(width: 44, height: 40)
                             .contentShape(Rectangle())
                     }
-                    .readableMenuIcons()
+                    .cardMenu()
                     .accessibilityLabel(tr("card.menu"))
                     .accessibilityIdentifier("card.menu")
                 }
