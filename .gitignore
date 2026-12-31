@@ -39,3 +39,6 @@ app-store-screenshots/
 
 # Built on CI from scripts/ci/duo-hinge.m
 scripts/ci/duo-hinge
+
+# Browser recordings (they can hold login data): never in this public repo.
+*.har
