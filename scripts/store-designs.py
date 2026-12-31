@@ -1,8 +1,8 @@
 # Builds the designed App Store screenshots from the plain ones, in the style of tanfaa.com: a dark
 # background with the site's Islamic lattice and a soft green glow, a white IBM Plex title with one
 # word in green, a calm subtitle, and the real screenshot in a device frame. The first image also
-# carries "by Tanfaa". Rendered as HTML pages by Edge headless (on Windows; Arabic needs Edge's text
-# shaping). Runs locally, not on CI.
+# carries "by Tanfaa". Rendered as HTML pages by Edge or Chrome headless (on Windows; Arabic needs a
+# browser's text shaping). Runs locally, not on CI.
 #
 # Usage: py -I scripts/store-designs.py <kind> <plain screenshots dir with ar/ and en/> <out dir>
 #   kind iphone:       iphone-6.3 (1206 × 2622), the size the owner uploads
@@ -21,7 +21,9 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONTS = os.path.join(ROOT, "Masebha", "Resources", "Fonts")
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+# Edge or Chrome: both draw the pages the same way.
+BROWSER = next((path for path in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                             r"C:\Program Files\Google\Chrome\Application\chrome.exe") if os.path.exists(path)), None)
 
 # kind: canvas, outputs, title px, subtitle px, top padding, (frame padding, outer radius, inner radius).
 KINDS = {
@@ -53,9 +55,10 @@ PATTERN = ('<svg class="pattern" width="100%" height="100%"><defs><pattern id="p
            '</g></pattern></defs><rect width="100%" height="100%" fill="url(#p)"/></svg>')
 
 # name: (Arabic, English); each (title with **accent**, subtitle, supporter tag or None).
+# Never a price or "free" in these texts: Apple rejects that in screenshots (guideline 2.3.7).
 SPECS = {
-    "1-list": (("سبّح **بهدوء**.", "مسبحة إلكترونية مجانية، بلا إعلانات", None),
-               ("Dhikr, **calmly**.", "A free tasbeeh counter. No ads.", None)),
+    "1-list": (("سبّح **بهدوء**.", "مسبحة إلكترونية بلا إعلانات", None),
+               ("Dhikr, **calmly**.", "A tasbeeh counter with no ads.", None)),
     "2-counter": (("اضغط **في أي مكان**", "يحسب لك الدورات والمجموع وعدد اليوم", None),
                   ("Tap **anywhere**", "Loops, totals and today's count, kept for you.", None)),
     "3-auto-count": (("تسبيح **تلقائي**", "يعدّ عنك بالسرعة التي تختارها", None),
@@ -147,7 +150,8 @@ PAIR = (("اطوِه أو افتحه، **يبقى عدّك**", "الذكر نف�
 def render(page_html, path_stem, w, h):
     with open(path_stem + ".html", "w", encoding="utf-8") as f:
         f.write(page_html)
-    subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
+    # Its own empty profile: the owner's open browser is not touched.
+    subprocess.run([BROWSER, "--headless=new", f"--user-data-dir={os.path.dirname(path_stem)}/profile", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
                     "--force-device-scale-factor=1", f"--window-size={w},{h}", f"--screenshot={path_stem}.png",
                     url(path_stem + ".html")],
                    check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)

@@ -138,3 +138,34 @@ Try the app now and share the reward with others 🤍
 Privacy Policy: https://tanfaa.com/en/tasbeeh/privacy/
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 ```
+
+## Notes for Apple's reviewer
+
+Pasted into the version page → App Review Information → Notes (4000 max). Only Apple sees them.
+
+```
+Tasbeeh is a digital prayer-beads counter for dhikr (Islamic remembrance). No account or login is needed, and all the basic features are free.
+
+HOW TO START
+Choose English on the first screen, open any dhikr, then tap anywhere on the screen to count.
+
+THE SUBSCRIPTION: "Monthly support" (tanfaa.tasbeeh.support.monthly)
+Where to find it: More tab > Support the app, or the "Support us" button at the top of the first screen.
+It is a subscription to extra features, not a donation. It unlocks:
+1. Daily Wird: the Wird tab, with daily routines, progress and a reminder for each one.
+2. Interactive widgets for the Home Screen, Lock Screen and Control Center.
+3. Extra themes: More > Settings > App colors.
+4. Extra fonts: More > Settings > Font style.
+It is sold only through Apple's In-App Purchase. Restore purchases, Terms of Use and Privacy Policy are on the same page.
+
+HOW TO TEST THE WIDGETS
+After subscribing: touch and hold an empty spot on the Home Screen > Edit > Add Widget > Tasbeeh. Tapping the ring counts without opening the app. Without the subscription, the widget only shows that it is for supporters.
+
+WHAT MAKES THIS APP DIFFERENT
+More than a simple counter: daily wird routines, widgets that count on the Home Screen, statistics by Hijri or Gregorian month, automatic counting at the user's own pace, a black screen that saves battery, goal mode, and full Arabic and English support.
+
+PRIVACY
+No account, no ads, no analytics, no tracking. The user's data stays on the device. When it opens, the app only reads one public text document (occasional news about the app, currently turned off).
+
+"Rate the app" and "Share the app" open our App Store page, which will work once the app is released.
+```
