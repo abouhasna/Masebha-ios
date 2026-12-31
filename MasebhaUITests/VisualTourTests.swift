@@ -309,6 +309,78 @@ final class VisualTourTests: XCTestCase {
         screenshot(app, "A46f-reset-dialog-white-theme")
     }
 
+    /// Temporary: on an iPad, a finger in the middle of the page (not on the window's edge).
+    @MainActor
+    private func fullPicture(_ name: String) {
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
+    @MainActor
+    private func scrollSettings(_ language: String, more: String) {
+        let app = launchApp(LaunchOptions(language: language, systemLanguage: language))
+        app.openSettings(moreLabel: more)
+        XCTAssertTrue(app.element("settings.theme").waitForExistence(timeout: 10))
+        fullPicture("P-\(language)-0-top")
+        // A drag from one row to another, like a finger.
+        let from = app.element("settings.reminder").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let to = app.element("settings.theme").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: to)
+        sleep(2)
+        fullPicture("P-\(language)-1-dragged")
+        for _ in 0..<4 { app.collectionViews.firstMatch.swipeUp() }
+        sleep(2)
+        fullPicture("P-\(language)-2-swiped")
+        XCTAssertTrue(app.element("settings.language").exists, "Settings did not scroll to its end")
+    }
+
+    @MainActor
+    func testPadArabicSettingsScroll() throws { scrollSettings("ar", more: "المزيد") }
+
+    @MainActor
+    func testPadEnglishSettingsScroll() throws { scrollSettings("en", more: "More") }
+
+    @MainActor
+    func testPadHomeStopsTheTimer() throws {
+        let app = launchApp()
+        app.openCard("Subhan Allah")
+        app.buttons["counter.timer"].tap()
+        sleep(2)
+        fullPicture("P-timer-0-running")
+        let before = app.value("counter.total")
+        XCUIDevice.shared.press(.home)
+        for second in [2, 8] {
+            sleep(second == 2 ? 2 : 6)
+            fullPicture("P-timer-1-home-\(second)s-state\(app.state.rawValue)")
+        }
+        app.activate()
+        sleep(2)
+        fullPicture("P-timer-2-back")
+        let note = XCTAttachment(string: "before \(before), after \(app.value("counter.total")), timer \(app.buttons["counter.timer"].value ?? "-")")
+        note.name = "P-timer-note"
+        note.lifetime = .keepAlways
+        add(note)
+    }
+
+    @MainActor
+    func testPadArabicSystemEnglishApp() throws {
+        let app = launchApp(LaunchOptions(language: nil, systemLanguage: "ar"))
+        XCTAssertTrue(app.element("language.english").waitForExistence(timeout: 20))
+        app.element("language.english").tap()
+        app.openSettings()
+        XCTAssertTrue(app.element("settings.theme").waitForExistence(timeout: 10))
+        fullPicture("P-back-settings")
+        let tree = XCTAttachment(string: app.navigationBars.firstMatch.debugDescription)
+        tree.name = "P-back-elements"
+        tree.lifetime = .keepAlways
+        add(tree)
+        app.tab("Azkar")
+        app.openCard("Subhan Allah")
+        fullPicture("P-back-counter")
+    }
+
     @MainActor
     func testA6ArabicSupporterThemes() throws {
         let app = launchApp(LaunchOptions(language: "ar", supporter: true, demoData: true))

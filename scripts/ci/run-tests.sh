@@ -22,6 +22,8 @@ case "${mode}" in
   widget) filter=(-only-testing:MasebhaUITests/WidgetHomeScreenTests); export TEST_RUNNER_WIDGET_TEST=1 ;;
   reminders) filter=(-only-testing:MasebhaUITests/SettingsUITests/testDailyReminderIsReallyScheduled
                      -only-testing:MasebhaUITests/WirdUITests/testAWirdReminderIsSetShownInTheMenuAndTurnedOff) ;;
+  pad-scroll) filter=(-only-testing:MasebhaUITests/VisualTourTests/testPadArabicSettingsScroll -only-testing:MasebhaUITests/VisualTourTests/testPadEnglishSettingsScroll) ;;
+  pad-other) filter=(-only-testing:MasebhaUITests/VisualTourTests/testPadHomeStopsTheTimer -only-testing:MasebhaUITests/VisualTourTests/testPadArabicSystemEnglishApp) ;;
   tour) filter=(-only-testing:MasebhaUITests/VisualTourTests) ;;
   duofold) filter=(-only-testing:MasebhaUITests/DuoFoldTests) ;;
   # Only takes pictures (it checks nothing about the app), so a try that stalls on the cold
