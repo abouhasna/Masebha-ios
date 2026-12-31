@@ -30,13 +30,13 @@ counter, no in-app suggestion form) and update it when a feature changes.
 **Description** (4000 max)
 
 ```
-تطبيق المسبحة الإلكترونية 📿
+تطبيق المسبحة الإلكترونية
 
 مسبحة مجانية وبدون إعلانات، بتصميم هادئ وبسيط لا يشتّت انتباهك عن الذكر، وكل تفصيل فيها قابل للتخصيص.
 
 اضغط على أي مكان في الشاشة لتسبّح، والتطبيق يحسب لك عدد الدورات والمجموع الكلي لكل ذكر، وعدد اليوم وعدد الجلسة.
 
-✨ المميزات الأساسية:
+المميزات الأساسية:
 - إضافة أذكارك الخاصة، وتحديد عدد الدورة لكل ذكر (33 أو 100 أو أي عدد).
 - تعديل الأذكار وترتيبها، وتعديل المجموع الكلي متى شئت.
 - تنبيه بالاهتزاز أو بصوت خاص عند اكتمال كل دورة.
@@ -54,10 +54,10 @@ counter, no in-app suggestion form) and update it when a feature changes.
 - سبّحت خارج التطبيق؟ أضف العدد إلى مجموعك وإلى عدد اليوم.
 - باللغتين العربية والإنجليزية.
 
-🔒 بياناتك لك:
+بياناتك لك:
 كل أذكارك وإعداداتك محفوظة على جهازك فقط، بلا حساب ولا تتبع. ويمكنك تصدير بياناتك إلى ملف واستعادتها متى شئت.
 
-💛 كن داعمًا (اختياري):
+كن داعمًا (اختياري):
 التطبيق مجاني وسيبقى كذلك إن شاء الله. دعمك يعيننا على تطويره وإبقائه بلا إعلانات للجميع، وشكرًا لك ستحصل على:
 - الورد اليومي: أنشئ أورادك، مثل أذكار الصباح والمساء، ورتّب أذكارها كما تحب، واجعل لكل ورد تذكيرًا يوميًا يفتحه بضغطة، وتابع تقدمك كل يوم.
 - أدوات تفاعلية: سبّح من الشاشة الرئيسية أو شاشة القفل دون فتح التطبيق، واقرأ وردك وعُدّه ذكرًا بعد ذكر من الشاشة الرئيسية، وسبّح بزر الإجراء أو من مركز التحكم.
@@ -65,9 +65,9 @@ counter, no in-app suggestion form) and update it when a feature changes.
 - خطوط مخصصة وجميلة.
 الدعم الشهري يتجدد تلقائيًا، ويمكنك إلغاؤه في أي وقت من إعدادات حساب Apple.
 
-💡 التطبيق يُبنى بأفكاركم: اكتب اقتراحك وصوّت لأفكار الآخرين على موقعنا.
+التطبيق يُبنى بأفكاركم: اكتب اقتراحك وصوّت لأفكار الآخرين على موقعنا.
 
-جرّب التطبيق الآن وشارك الأجر مع الآخرين 🤍
+جرّب التطبيق الآن وشارك الأجر مع الآخرين
 
 سياسة الخصوصية: https://tanfaa.com/tasbeeh/privacy/
 شروط الاستخدام: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
@@ -96,13 +96,13 @@ tasbih,tasbeh,misbaha,masbaha,azkar,adhkar,thikr,wird,istighfar,salawat,islam,mu
 **Description** (4000 max)
 
 ```
-Tasbeeh: a digital tasbih 📿
+Tasbeeh: a digital tasbih
 
 A free tasbeeh counter with no ads, and a calm, simple design that keeps you with your dhikr. Every detail can be customized.
 
 Tap anywhere on the screen to count. The app keeps track of the loops and the total of each dhikr, plus today's count and this session's count.
 
-✨ Key Features:
+Key Features:
 - Add your own adhkar, with the number of beads per loop for each one (33, 100 or any number).
 - Edit and arrange your adhkar, and change a dhikr's total whenever you want.
 - A vibration or a special sound when each loop completes.
@@ -120,10 +120,10 @@ Tap anywhere on the screen to count. The app keeps track of the loops and the to
 - Counted outside the app? Add that number to your total and to today's count.
 - Arabic and English.
 
-🔒 Your data stays yours:
+Your data stays yours:
 Your adhkar and settings are stored only on your phone. No account, no tracking. You can export your data to a file and import it again whenever you want.
 
-💛 Become a supporter (optional):
+Become a supporter (optional):
 The app is free and will stay free, in sha Allah. Your support helps us keep improving it and keep it ad-free for everyone. As a thank you, you get:
 - Daily Wird: build your routines, like the morning and evening adhkar, arrange their adhkar your way, give each wird its own daily reminder that opens it in one tap, and track your progress every day.
 - Interactive widgets: count from your Home Screen or Lock Screen without opening the app, read and count your wird one zikr after another from the Home Screen, and count with the Action Button or from Control Center.
@@ -131,9 +131,9 @@ The app is free and will stay free, in sha Allah. Your support helps us keep imp
 - Beautiful custom fonts.
 Monthly support renews automatically, and you can cancel it anytime in your Apple Account settings.
 
-💡 The app is built with your ideas: write a suggestion and vote on others' ideas on our website.
+The app is built with your ideas: write a suggestion and vote on others' ideas on our website.
 
-Try the app now and share the reward with others 🤍
+Try the app now and share the reward with others
 
 Privacy Policy: https://tanfaa.com/en/tasbeeh/privacy/
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
