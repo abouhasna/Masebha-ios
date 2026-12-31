@@ -23,7 +23,7 @@ for runtime, items in devices.items():
         continue
     for device in items:
         name = device.get("name", "")
-        if not device.get("isAvailable", False) or not name.startswith("iPhone"):
+        if not device.get("isAvailable", False) or not name.startswith("iPad Air"):
             continue
         # "Pro Max": the largest iPhone of any model year (the newest one is kept below).
         if wanted == "Pro Max":

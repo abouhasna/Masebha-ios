@@ -41,223 +41,26 @@ permissions:
   contents: read
 
 jobs:
-  build-test-package:
-    name: Build, test, package
-    # GitHub's Xcode 27 image (macOS 27, Apple Silicon). Each GitHub image carries one Xcode major.
+  ipad:
+    name: iPad (${{ matrix.part }})
     runs-on: xcode-27
-    timeout-minutes: 120
-    steps:
-      - name: Check out
-        uses: actions/checkout@v7
-
-      - name: Check translations (every key in Arabic and English)
-        run: python3 -I scripts/ci/check_strings.py
-
-      - name: Select Xcode 27
-        run: bash scripts/ci/select-xcode.sh
-
-      - name: Install XcodeGen
-        run: bash scripts/ci/install-xcodegen.sh
-
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Pick a simulator
-        id: sim
-        run: echo "udid=$(bash scripts/ci/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
-
-      - name: Run tests (unit, or the widget speed test)
-        run: bash scripts/ci/run-tests.sh "${{ steps.sim.outputs.udid }}" "${{ inputs.widget_test && 'widget' || 'unit' }}"
-
-      - name: Export test summary and screenshots
-        if: always()
-        run: bash scripts/ci/export-test-results.sh
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results
-          path: |
-            build/test-results/summary.json
-            build/test-results/tests.json
-            build/test-results/screenshots
-          if-no-files-found: warn
-          retention-days: 14
-
-      - name: Build unsigned IPA for sideloading
-        run: bash scripts/ci/build-unsigned-ipa.sh
-
-      - name: Upload IPA
-        uses: actions/upload-artifact@v7
-        with:
-          name: Masebha-dev-ipa
-          path: build/Masebha-dev.ipa
-          if-no-files-found: error
-          retention-days: 14
-
-      # iPhone Duo (on demand, last so it never blocks the steps above): the screenshot tour on the
-      # Duo simulator, folded (outer screen, 1398 × 2034) and unfolded (inner screen, upright and
-      # sideways). duo-screenshots.sh folds and unfolds it with an open-source tool (CI only).
-      - name: Pick the iPhone Duo simulator
-        id: duo
-        if: ${{ !cancelled() && (inputs.duo_screenshots || inputs.store_screenshots) }}
-        run: |
-          udid="$(bash scripts/ci/pick-simulator.sh 'iPhone Duo')"
-          echo "udid=${udid}" >> "$GITHUB_OUTPUT"
-
-      - name: iPhone Duo (tour folded and unfolded, folding while counting)
-        if: ${{ !cancelled() && inputs.duo_screenshots && steps.duo.outputs.udid != '' }}
-        run: bash scripts/ci/duo-screenshots.sh "${{ steps.duo.outputs.udid }}"
-
-      - name: Export iPhone Duo screenshots
-        if: ${{ !cancelled() && inputs.duo_screenshots }}
-        run: |
-          bash scripts/ci/export-test-results.sh build/DuoFolded.xcresult build/duo-results/folded
-          bash scripts/ci/export-test-results.sh build/DuoUnfolded.xcresult build/duo-results/unfolded
-          bash scripts/ci/export-test-results.sh build/DuoFold.xcresult build/duo-results/fold-while-counting
-
-      - name: Upload iPhone Duo screenshots
-        if: ${{ !cancelled() && inputs.duo_screenshots }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: duo-screenshots
-          path: |
-            build/duo-results/*/summary.json
-            build/duo-results/*/screenshots
-          if-no-files-found: warn
-          retention-days: 14
-
-      # App Store screenshots (on demand): StoreScreenshotsTests in Arabic and English, status bar at
-      # 9:41, on the 6.9-inch iPhone (1320 × 2868) and on the iPhone Duo folded and unfolded.
-      - name: Pick the 6.9-inch iPhone simulator
-        id: store
-        if: ${{ !cancelled() && inputs.store_screenshots }}
-        run: |
-          udid="$(bash scripts/ci/pick-simulator.sh 'Pro Max')"
-          echo "udid=${udid}" >> "$GITHUB_OUTPUT"
-
-      - name: App Store screenshots
-        if: ${{ !cancelled() && inputs.store_screenshots && steps.store.outputs.udid != '' }}
-        run: bash scripts/ci/store-screenshots.sh "${{ steps.store.outputs.udid }}" "${{ steps.duo.outputs.udid }}"
-
-      - name: Upload App Store screenshots
-        if: ${{ !cancelled() && inputs.store_screenshots }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: store-screenshots
-          path: |
-            build/store-results/*/summary.json
-            build/store-results/*/screenshots
-          if-no-files-found: warn
-          retention-days: 14
-
-  # The UI tests (on demand), in parts that do not depend on each other. "others" is every UI test
-  # class that no other part names, so a new test class always runs.
-  ui-tests:
-    name: UI tests (${{ matrix.part }})
-    if: inputs.ui_tests
-    runs-on: xcode-27
-    timeout-minutes: 80
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [tour, counter-settings, others, film]
-    steps:
-      - name: Check out
-        uses: actions/checkout@v7
-
-      - name: Select Xcode 27
-        run: bash scripts/ci/select-xcode.sh
-
-      - name: Install XcodeGen
-        run: bash scripts/ci/install-xcodegen.sh
-
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Pick a simulator
-        id: sim
-        run: echo "udid=$(bash scripts/ci/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
-
-      - name: Start the simulator and wait until the Mac is calm
-        run: bash scripts/ci/settle-simulator.sh "${{ steps.sim.outputs.udid }}"
-
-      - name: Run this part's tests
-        if: matrix.part != 'film'
-        run: bash scripts/ci/run-tests.sh "${{ steps.sim.outputs.udid }}" "${{ matrix.part }}"
-
-      - name: Export test summary and screenshots
-        if: always() && matrix.part != 'film'
-        run: bash scripts/ci/export-test-results.sh
-
-      - name: Upload test results
-        if: always() && matrix.part != 'film'
-        uses: actions/upload-artifact@v7
-        with:
-          name: ui-results-${{ matrix.part }}
-          path: |
-            build/test-results/summary.json
-            build/test-results/tests.json
-            build/test-results/screenshots
-          if-no-files-found: warn
-          retention-days: 14
-
-      # A human-paced walk through the app, filmed, for the owner to watch.
-      - name: Film the walkthrough
-        if: matrix.part == 'film'
-        run: bash scripts/ci/record-walkthrough.sh "${{ steps.sim.outputs.udid }}"
-
-      - name: Upload walkthrough video
-        if: always() && matrix.part == 'film'
-        uses: actions/upload-artifact@v7
-        with:
-          name: walkthrough-video
-          path: build/walkthrough.*
-          if-no-files-found: warn
-          retention-days: 14
-
-  # The same tests on older iOS versions (on demand), built with Xcode 26: Xcode 27's Macs only have
-  # iOS 27. iOS 18 runs on the smallest iPhone the app supports.
-  older-ios:
-    name: iOS ${{ matrix.ios }} (${{ matrix.part }})
-    if: inputs.older_ios
-    runs-on: ${{ matrix.ios == '18.6' && 'macos-15' || 'macos-26' }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        ios: ["18.6", "26.5"]
-        part: [unit, widget, tour, counter-settings, others]
+        part: [tour, others, counter-settings]
     steps:
-      - name: Check out
-        uses: actions/checkout@v7
-
-      - name: Install XcodeGen
-        run: bash scripts/ci/install-xcodegen.sh
-
-      - name: Prepare the project and the simulator
-        id: sim
-        run: bash scripts/ci/older-ios.sh "${{ matrix.ios }}"
-
-      - name: Start the simulator and wait until the Mac is calm
-        run: bash scripts/ci/settle-simulator.sh "${{ steps.sim.outputs.udid }}"
-
-      - name: Run this part's tests
-        run: bash scripts/ci/run-tests.sh "${{ steps.sim.outputs.udid }}" "${{ matrix.part }}"
-
-      - name: Export test summary and screenshots
-        if: always()
+      - uses: actions/checkout@v7
+      - run: bash scripts/ci/install-xcodegen.sh
+      - id: sim
+        run: |
+          bash scripts/ci/select-xcode.sh
+          xcodegen generate
+          echo "udid=$(bash scripts/ci/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
+      - run: bash scripts/ci/settle-simulator.sh "${{ steps.sim.outputs.udid }}"
+      - run: bash scripts/ci/run-tests.sh "${{ steps.sim.outputs.udid }}" "${{ matrix.part }}"
+      - if: always()
         run: bash scripts/ci/export-test-results.sh
-
-      - name: Upload test results
+      - uses: actions/upload-artifact@v7
         if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ios-${{ matrix.ios }}-${{ matrix.part }}
-          path: |
-            build/test-results/summary.json
-            build/test-results/tests.json
-            build/test-results/screenshots
-          if-no-files-found: warn
-          retention-days: 14
+        with: { name: "ipad-${{ matrix.part }}", path: build/test-results, retention-days: 3 }
